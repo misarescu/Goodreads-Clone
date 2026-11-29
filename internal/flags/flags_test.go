@@ -103,9 +103,8 @@ func TestRegisterDefaultsDeclaresNewUIOff(t *testing.T) {
 type fakeFlagd struct {
 	evaluationv2connect.UnimplementedServiceHandler
 
-	on      atomic.Bool
-	calls   atomic.Int32
-	streams atomic.Int32
+	on    atomic.Bool
+	calls atomic.Int32
 }
 
 func (f *fakeFlagd) ResolveBoolean(
@@ -126,7 +125,6 @@ func (f *fakeFlagd) EventStream(
 	ctx context.Context, _ *connect.Request[evaluationv2.EventStreamRequest],
 	stream *connect.ServerStream[evaluationv2.EventStreamResponse],
 ) error {
-	f.streams.Add(1)
 	if err := stream.Send(&evaluationv2.EventStreamResponse{Type: "provider_ready"}); err != nil {
 		return fmt.Errorf("send ready: %w", err)
 	}
@@ -155,10 +153,10 @@ func TestSetupEvaluationsAreNotCached(t *testing.T) {
 	require.True(t, ok)
 
 	evalCtx := EvaluationContext("v", "")
-	// Evaluating before the provider is ready races with its initialization.
 	require.Eventually(t, func() bool {
-		return fake.streams.Load() > 0 && openfeature.NewClient("goodreads").State() == openfeature.ReadyState
-	}, 5*time.Second, 20*time.Millisecond, "the provider never became ready")
+		Evaluate(context.Background(), evalCtx)
+		return fake.calls.Load() > 0
+	}, 5*time.Second, 50*time.Millisecond, "the provider never asked flagd")
 	assert.False(t, Evaluate(context.Background(), evalCtx)["new-ui"])
 
 	fake.on.Store(true)
