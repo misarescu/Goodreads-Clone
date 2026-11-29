@@ -21,8 +21,21 @@ tests {
       expect(v).to.be.a("boolean");
     });
   });
+
+  // First request of the run to hit /api/flags, so it carries no gr_visitor cookie
+  // (Bruno keeps cookies between requests).
+  test("sets gr_visitor when the request has none", function () {
+    const raw = res.headers["set-cookie"] || [];
+    const cookies = Array.isArray(raw) ? raw : [raw];
+    const c = cookies.find(function (x) { return x.indexOf("gr_visitor=") === 0; });
+    expect(c, "gr_visitor cookie").to.be.a("string");
+    expect(c.split(";")[0].length).to.be.greaterThan("gr_visitor=".length);
+    expect(c).to.match(/Path=\//i);
+    expect(c).to.match(/SameSite=Lax/i);
+  });
 }
 
 docs {
+  gc-81 A request without gr_visitor gets the cookie set (Path=/, SameSite=Lax).
   gc-81 List flags. Response: 200 {"flags": {"<key>": true|false}}
 }
