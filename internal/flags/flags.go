@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"sync"
+	"time"
 
 	flagd "github.com/open-feature/go-sdk-contrib/providers/flagd/pkg"
 	"github.com/open-feature/go-sdk/openfeature"
@@ -88,11 +89,23 @@ func Setup(host, port string) (bool, error) {
 		return false, fmt.Errorf("create flagd provider: %w", err)
 	}
 	logProviderEvents()
-	if err := openfeature.SetProvider(provider); err != nil {
-		return false, fmt.Errorf("set flagd provider: %w", err)
+	// Wait for the provider's initialization, but only briefly: a flagd that is
+	// down only means defaults. Evaluating while Init runs races in the SDK.
+	done := make(chan error, 1)
+	go func() { done <- openfeature.SetProviderAndWait(provider) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			slog.Warn("flagd provider not ready, using defaults until it is", "error", err)
+		}
+	case <-time.After(providerInitWait):
+		slog.Warn("flagd provider not ready yet, using defaults until it is")
 	}
 	return true, nil
 }
+
+// providerInitWait bounds how long Setup waits for the provider to initialize.
+const providerInitWait = 3 * time.Second
 
 var eventsOnce sync.Once
 

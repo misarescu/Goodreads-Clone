@@ -148,28 +148,9 @@ func TestSetupEvaluationsAreNotCached(t *testing.T) {
 		Unregister("new-ui")
 		_ = openfeature.SetProviderAndWait(openfeature.NoopProvider{})
 	})
-	// Evaluating while the provider initializes races inside the SDK, so wait
-	// for the provider's ready event first.
-	ready := make(chan struct{}, 8)
-	cb := func(d openfeature.EventDetails) {
-		if d.ProviderName != "flagd" {
-			return
-		}
-		select {
-		case ready <- struct{}{}:
-		default:
-		}
-	}
-	openfeature.AddHandler(openfeature.ProviderReady, openfeature.EventCallback(&cb))
-	t.Cleanup(func() { openfeature.RemoveHandler(openfeature.ProviderReady, openfeature.EventCallback(&cb)) })
 	ok, err := Setup(u.Hostname(), u.Port())
 	require.NoError(t, err)
 	require.True(t, ok)
-	select {
-	case <-ready:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the provider never became ready")
-	}
 
 	evalCtx := EvaluationContext("v", "")
 	require.Eventually(t, func() bool {
