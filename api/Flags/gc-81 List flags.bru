@@ -1,0 +1,28 @@
+meta {
+  name: gc-81 List flags
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/flags
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("flags is an object of booleans", function () {
+    expect(res.body.flags).to.be.an("object");
+    Object.values(res.body.flags).forEach(function (v) {
+      expect(v).to.be.a("boolean");
+    });
+  });
+}
+
+docs {
+  gc-81 List flags. Response: 200 {"flags": {"<key>": true|false}}
+}
