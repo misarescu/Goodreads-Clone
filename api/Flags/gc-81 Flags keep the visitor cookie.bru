@@ -1,0 +1,34 @@
+meta {
+  name: gc-81 Flags keep the visitor cookie
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/flags
+  body: none
+  auth: none
+}
+
+headers {
+  Cookie: gr_visitor=g81{{runId}}
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("does not replace the visitor cookie it was sent", function () {
+    const raw = res.headers["set-cookie"] || [];
+    const cookies = Array.isArray(raw) ? raw : [raw];
+    cookies.forEach(function (x) {
+      expect(x.indexOf("gr_visitor=")).to.not.equal(0, "gr_visitor was replaced: " + x);
+    });
+    expect(res.body.flags).to.be.an("object");
+  });
+}
+
+docs {
+  gc-81 A request that has gr_visitor keeps its value.
+}
