@@ -22,6 +22,13 @@ e2e:
 # of the bug issue. The agent is read-only and never deploys or pushes.
 release:
   agent: true
+# Features ship behind feature flags (Frankie D11, D159): a story or task names
+# its flag with a `Flag: <key>` line in its issue, the coder wraps the change in
+# it with OpenFeature, and the reviewer checks the wrap. Work that cannot be
+# flagged carries the `no-flag` label. Flags are served by flagd in each stage
+# (misarescu/Goodreads-CD) and rolled out on production by the `rollout` stage.
+flags:
+  enabled: true
 # Where a merged commit is released (Frankie D113, D117). Staging runs on the
 # homelab, deployed by its Flux from misarescu/Goodreads-CD; the factory commits
 # the release's image tag there, waits until the stage reports the commit, and
@@ -57,6 +64,16 @@ stages:
       path: apps/goodreads/staging/kustomization.yaml
       image: ghcr.io/misarescu/goodreads-clone
       versionURL: http://goodreads-stg.stages.svc.cluster.local/api/version
+    # A release whose issues ship behind flags is verified twice (Frankie D162):
+    # with its flags off (the regression), then on (the new behavior), by
+    # committing them to staging's flags.json and waiting until staging's flagd,
+    # through Goodreads' /ofrep/v1/ proxy, serves them. They stay on afterwards.
+    flags:
+      driver: flagd
+      config:
+        repo: misarescu/Goodreads-CD
+        path: apps/goodreads/staging/flags.json
+        evaluateURL: http://goodreads-stg.stages.svc.cluster.local/ofrep/v1
   # Production (Frankie D139), on the homelab next to staging: a release that
   # passed staging waits in Frankie's approvals inbox until a person approves
   # it, then the factory commits its tag here as it does for staging. A release
@@ -74,3 +91,24 @@ stages:
       path: apps/goodreads/production/kustomization.yaml
       image: ghcr.io/misarescu/goodreads-clone
       versionURL: http://goodreads.stages.svc.cluster.local/api/version
+  # Who sees a feature on production (Frankie D160, D161). A release's new flags
+  # are published here off; each then moves through the steps below, each step
+  # waiting for a person in Frankie's approvals inbox. Internal users are
+  # emails at goodreads.internal; the test pool is emails starting with "beta";
+  # then a quarter of visitors (by visitor cookie), then everyone. Rejecting a
+  # step leaves the flag where it is; nothing is redeployed. Fourteen days
+  # after a flag reaches everyone, Frankie opens an issue to remove it.
+  - name: rollout
+    driver: flagd
+    config:
+      repo: misarescu/Goodreads-CD
+      path: apps/goodreads/production/flags.json
+      evaluateURL: http://goodreads.stages.svc.cluster.local/ofrep/v1
+      rules:
+        internal: {ends_with: [{var: email}, "@goodreads.internal"]}
+        test-pool: {starts_with: [{var: email}, beta]}
+    steps:
+      - {name: internal}
+      - {name: test-pool}
+      - {name: percentage, percentage: 25}
+      - {name: full}
