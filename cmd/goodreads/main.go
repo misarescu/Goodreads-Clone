@@ -77,6 +77,7 @@ func run() error {
 // setupFlags sets the flagd provider when FLAGD_HOST is set. It returns the
 // function that releases it.
 func setupFlags() (func(), error) {
+	flags.RegisterDefaults()
 	enabled, err := flags.Setup(os.Getenv("FLAGD_HOST"), os.Getenv("FLAGD_PORT"))
 	if err != nil {
 		return nil, fmt.Errorf("failed to set up feature flags: %w", err)
