@@ -3,8 +3,17 @@ package flags
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"buf.build/gen/go/open-feature/flagd/connectrpc/go/flagd/evaluation/v2/evaluationv2connect"
+	evaluationv2 "buf.build/gen/go/open-feature/flagd/protocolbuffers/go/flagd/evaluation/v2"
+	"connectrpc.com/connect"
 	"github.com/open-feature/go-sdk/openfeature"
 	"github.com/open-feature/go-sdk/openfeature/memprovider"
 	"github.com/stretchr/testify/assert"
@@ -86,4 +95,71 @@ func TestRegisterDefaultsDeclaresNewUIOff(t *testing.T) {
 	t.Cleanup(func() { Unregister(NewUI) })
 	assert.Contains(t, Known(), Flag{Key: "new-ui", Default: false})
 	assert.Equal(t, map[string]bool{"new-ui": false}, Evaluate(context.Background(), EvaluationContext("v", "")))
+}
+
+// fakeFlagd is a flagd that serves new-ui from state and never reports a
+// configuration change on its event stream, like a flagd whose ConfigMap
+// reload (a ..data symlink swap) goes unnoticed.
+type fakeFlagd struct {
+	evaluationv2connect.UnimplementedServiceHandler
+
+	on    atomic.Bool
+	calls atomic.Int32
+}
+
+func (f *fakeFlagd) ResolveBoolean(
+	_ context.Context, _ *connect.Request[evaluationv2.ResolveBooleanRequest],
+) (*connect.Response[evaluationv2.ResolveBooleanResponse], error) {
+	f.calls.Add(1)
+	v := f.on.Load()
+	variant := "off"
+	if v {
+		variant = "on"
+	}
+	return connect.NewResponse(&evaluationv2.ResolveBooleanResponse{
+		Value: &v, Variant: &variant, Reason: "STATIC",
+	}), nil
+}
+
+func (f *fakeFlagd) EventStream(
+	ctx context.Context, _ *connect.Request[evaluationv2.EventStreamRequest],
+	stream *connect.ServerStream[evaluationv2.EventStreamResponse],
+) error {
+	if err := stream.Send(&evaluationv2.EventStreamResponse{Type: "provider_ready"}); err != nil {
+		return fmt.Errorf("send ready: %w", err)
+	}
+	<-ctx.Done()
+	return nil
+}
+
+// A flag that flagd changes must show on the next evaluation even when no
+// change event reaches the provider, so Setup must not cache evaluations.
+func TestSetupEvaluationsAreNotCached(t *testing.T) {
+	fake := &fakeFlagd{}
+	mux := http.NewServeMux()
+	mux.Handle(evaluationv2connect.NewServiceHandler(fake))
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	u, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+
+	Register("new-ui", false)
+	t.Cleanup(func() {
+		Unregister("new-ui")
+		_ = openfeature.SetProviderAndWait(openfeature.NoopProvider{})
+	})
+	ok, err := Setup(u.Hostname(), u.Port())
+	require.NoError(t, err)
+	require.True(t, ok)
+
+	evalCtx := EvaluationContext("v", "")
+	require.Eventually(t, func() bool {
+		Evaluate(context.Background(), evalCtx)
+		return fake.calls.Load() > 0
+	}, 5*time.Second, 50*time.Millisecond, "the provider never asked flagd")
+	assert.False(t, Evaluate(context.Background(), evalCtx)["new-ui"])
+
+	fake.on.Store(true)
+	assert.True(t, Evaluate(context.Background(), evalCtx)["new-ui"],
+		"flagd serves new-ui on, but the provider answered from its cache")
 }
