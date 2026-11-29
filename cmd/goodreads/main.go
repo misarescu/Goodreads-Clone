@@ -13,6 +13,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"goodreads-clone.com/internal/business"
+	"goodreads-clone.com/internal/flags"
 	"goodreads-clone.com/internal/server"
 )
 
@@ -51,6 +52,12 @@ func run() error {
 	}
 	defer func() { _ = b.Close() }()
 
+	stopFlags, err := setupFlags()
+	if err != nil {
+		return err
+	}
+	defer stopFlags()
+
 	srv, err := server.New(b)
 	if err != nil {
 		return fmt.Errorf("failed to initialize server: %w", err)
@@ -65,4 +72,17 @@ func run() error {
 	}
 	slog.Info("Server stopped")
 	return nil
+}
+
+// setupFlags sets the flagd provider when FLAGD_HOST is set. It returns the
+// function that releases it.
+func setupFlags() (func(), error) {
+	enabled, err := flags.Setup(os.Getenv("FLAGD_HOST"), os.Getenv("FLAGD_PORT"))
+	if err != nil {
+		return nil, fmt.Errorf("failed to set up feature flags: %w", err)
+	}
+	if !enabled {
+		return func() {}, nil
+	}
+	return flags.Shutdown, nil
 }

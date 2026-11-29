@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { fetchJSON } from './api.js'
+import { setFlagUser, useReloadFlags } from './flagsContext.js'
 import { ReadingChallenge } from './ReadingChallenge.jsx'
 import { BookReviews } from './BookReviews.jsx'
 import { BookSearch } from './BookSearch.jsx'
@@ -118,13 +119,25 @@ function UserStats({ userId }) {
 function App() {
   const [users, setUsers] = useState({ status: 'loading', list: [] })
   const [selected, setSelected] = useState('')
+  const reloadFlags = useReloadFlags()
+
+  // The selected user is the flags' evaluation context (the gr_user cookie).
+  const selectUser = (id, list) => {
+    setSelected(String(id))
+    setFlagUser(list.find((u) => String(u.id) === String(id))?.email)
+    reloadFlags()
+  }
 
   useEffect(() => {
     const controller = new AbortController()
     fetchJSON('/api/users', controller.signal)
       .then((list) => {
         setUsers({ status: 'ok', list })
-        if (list.length > 0) setSelected(String(list[0].id))
+        if (list.length > 0) {
+          setSelected(String(list[0].id))
+          setFlagUser(list[0].email)
+          reloadFlags()
+        }
       })
       .catch((err) => {
         if (err.name !== 'AbortError') {
@@ -132,7 +145,7 @@ function App() {
         }
       })
     return () => controller.abort()
-  }, [])
+  }, [reloadFlags])
 
   return (
     <>
@@ -148,7 +161,7 @@ function App() {
         <>
           <label>
             User{' '}
-            <select value={selected} onChange={(e) => setSelected(e.target.value)}>
+            <select value={selected} onChange={(e) => selectUser(e.target.value, users.list)}>
               {users.list.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.username}

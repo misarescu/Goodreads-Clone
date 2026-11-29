@@ -13,6 +13,10 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/ready", s.handleReady)
 	s.mux.HandleFunc("GET /api/version", s.handleVersion)
 
+	// Feature flags
+	s.mux.HandleFunc("GET /api/flags", s.handleFlags)
+	s.mux.HandleFunc("/ofrep/v1/", s.handleOFREP)
+
 	// Users API
 	s.mux.HandleFunc("POST /api/users", s.handleCreateUser)
 	s.mux.HandleFunc("GET /api/users/{id}", s.handleGetUserByID)
