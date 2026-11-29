@@ -80,3 +80,10 @@ func TestSetupInvalidPort(t *testing.T) {
 	_, err := Setup("flagd", "nope")
 	assert.Error(t, err)
 }
+
+func TestRegisterDefaultsDeclaresNewUIOff(t *testing.T) {
+	RegisterDefaults()
+	t.Cleanup(func() { Unregister(NewUI) })
+	assert.Contains(t, Known(), Flag{Key: "new-ui", Default: false})
+	assert.Equal(t, map[string]bool{"new-ui": false}, Evaluate(context.Background(), EvaluationContext("v", "")))
+}

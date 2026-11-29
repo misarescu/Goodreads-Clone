@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import './App.css'
 import { fetchJSON } from './api.js'
-import { setFlagUser, useReloadFlags } from './flagsContext.js'
+import { setFlagUser, useFlag, useReloadFlags } from './flagsContext.js'
+import { NewApp } from './ui2/NewApp.jsx'
 import { ReadingChallenge } from './ReadingChallenge.jsx'
 import { BookReviews } from './BookReviews.jsx'
 import { BookSearch } from './BookSearch.jsx'
@@ -116,7 +117,7 @@ function UserStats({ userId }) {
   )
 }
 
-function App() {
+function LegacyApp() {
   const [users, setUsers] = useState({ status: 'loading', list: [] })
   const [selected, setSelected] = useState('')
   const reloadFlags = useReloadFlags()
@@ -148,7 +149,7 @@ function App() {
   }, [reloadFlags])
 
   return (
-    <>
+    <div data-ui="v1">
       <BookSearch />
       <AddBook />
       <h1>Reading stats</h1>
@@ -176,8 +177,12 @@ function App() {
           {selected && <Recommendations userId={selected} />}
         </>
       )}
-    </>
+    </div>
   )
+}
+
+function App() {
+  return useFlag('new-ui') ? <NewApp /> : <LegacyApp />
 }
 
 export default App
