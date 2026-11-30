@@ -90,14 +90,7 @@ func TestSetupInvalidPort(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestRegisterDefaultsDeclaresNewUIOff(t *testing.T) {
-	RegisterDefaults()
-	t.Cleanup(func() { Unregister(NewUI) })
-	assert.Contains(t, Known(), Flag{Key: "new-ui", Default: false})
-	assert.Equal(t, map[string]bool{"new-ui": false}, Evaluate(context.Background(), EvaluationContext("v", "")))
-}
-
-// fakeFlagd is a flagd that serves new-ui from state and never reports a
+// fakeFlagd is a flagd that serves test-flag from state and never reports a
 // configuration change on its event stream, like a flagd whose ConfigMap
 // reload (a ..data symlink swap) goes unnoticed.
 type fakeFlagd struct {
@@ -143,9 +136,9 @@ func TestSetupEvaluationsAreNotCached(t *testing.T) {
 	u, err := url.Parse(srv.URL)
 	require.NoError(t, err)
 
-	Register("new-ui", false)
+	Register("test-flag", false)
 	t.Cleanup(func() {
-		Unregister("new-ui")
+		Unregister("test-flag")
 		_ = openfeature.SetProviderAndWait(openfeature.NoopProvider{})
 	})
 	ok, err := Setup(u.Hostname(), u.Port())
@@ -157,9 +150,9 @@ func TestSetupEvaluationsAreNotCached(t *testing.T) {
 		Evaluate(context.Background(), evalCtx)
 		return fake.calls.Load() > 0
 	}, 5*time.Second, 50*time.Millisecond, "the provider never asked flagd")
-	assert.False(t, Evaluate(context.Background(), evalCtx)["new-ui"])
+	assert.False(t, Evaluate(context.Background(), evalCtx)["test-flag"])
 
 	fake.on.Store(true)
-	assert.True(t, Evaluate(context.Background(), evalCtx)["new-ui"],
-		"flagd serves new-ui on, but the provider answered from its cache")
+	assert.True(t, Evaluate(context.Background(), evalCtx)["test-flag"],
+		"flagd serves test-flag on, but the provider answered from its cache")
 }

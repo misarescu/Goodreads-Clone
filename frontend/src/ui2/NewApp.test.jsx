@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import App from '../App.jsx'
-import { FlagsContext } from '../flagsContext.js'
 
 const json = (body, status = 200) =>
   Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) })
@@ -53,14 +52,7 @@ function route(overrides = {}) {
   })
 }
 
-function renderApp(flags) {
-  return render(
-    <FlagsContext.Provider value={{ flags, reload: () => {} }}>
-      <App />
-    </FlagsContext.Provider>,
-  )
-}
-const renderNew = () => renderApp({ 'new-ui': true })
+const renderNew = () => render(<App />)
 const goTo = async (name) => {
   await screen.findByRole('navigation', { name: 'Main' })
   fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name }))
@@ -75,20 +67,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('new-ui flag', () => {
-  it('renders the old UI with data-ui v1 when off', async () => {
-    const { container } = renderApp({ 'new-ui': false })
-    expect(container.querySelector('[data-ui="v1"]')).toBeTruthy()
-    expect(container.querySelector('[data-ui="v2"]')).toBeNull()
-    expect(await screen.findByText('Reading stats')).toBeTruthy()
-  })
-
-  it('renders the old UI when flags are missing', () => {
-    const { container } = renderApp({})
-    expect(container.querySelector('[data-ui="v1"]')).toBeTruthy()
-  })
-
-  it('renders the shell with data-ui v2 when on and reaches every page', async () => {
+describe('app shell', () => {
+  it('renders the shell with data-ui v2 and reaches every page', async () => {
     const { container } = renderNew()
     expect(container.querySelector('[data-ui="v2"]')).toBeTruthy()
     expect(await screen.findByText('Goodreads')).toBeTruthy()

@@ -35,12 +35,8 @@ func Register(key string, def bool) {
 	registry[key] = Flag{Key: key, Default: def}
 }
 
-// NewUI is the key of the flag that ships the redesigned UI.
-const NewUI = "new-ui"
-
-// RegisterDefaults declares the flags the application ships, all off by default.
+// RegisterDefaults declares the flags the application ships. None are shipped now.
 func RegisterDefaults() {
-	Register(NewUI, false)
 }
 
 // Unregister removes a flag from the registry (for tests).
