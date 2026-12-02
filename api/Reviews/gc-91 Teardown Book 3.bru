@@ -1,0 +1,19 @@
+meta {
+  name: gc-91 Teardown Book 3
+  type: http
+  seq: 55
+}
+
+delete {
+  url: {{baseUrl}}/api/books/{{gc91Book3Id}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Deletes the gc-91 book.
+}

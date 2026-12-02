@@ -1,0 +1,32 @@
+meta {
+  name: gc-91 List Books by Tag review_count
+  type: http
+  seq: 51
+}
+
+get {
+  url: {{baseUrl}}/api/books?tag=gc91-{{runId}}&limit=20&offset=0
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("review_count is the number of reviews, 0 without", function () {
+    const want = { [bru.getVar("gc91Book1Id")]: 2, [bru.getVar("gc91Book2Id")]: 1, [bru.getVar("gc91Book3Id")]: 0 };
+    expect(res.body).to.be.an("array").with.lengthOf(3);
+    res.body.forEach((b) => expect(b.review_count).to.be.a("number"));
+    Object.keys(want).forEach((id) => {
+      const book = res.body.find((b) => String(b.id) === id);
+      expect(book, "book " + id + " is listed").to.exist;
+      expect(book.review_count).to.equal(want[id]);
+    });
+  });
+}
+
+docs {
+  GET /api/books?tag= returns an integer review_count for each book: 2, 1, and 0 for the book without reviews.
+}
