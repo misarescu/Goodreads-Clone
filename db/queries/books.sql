@@ -25,3 +25,6 @@ SELECT COUNT(*) FROM books;
 
 -- Full-text search (SearchBooks, CountSearchBooks) is hand-written in
 -- internal/storage/books.go: sqlc cannot parse FTS5's MATCH on the table name.
+
+-- name: CountAuthors :one
+SELECT COUNT(DISTINCT author) FROM books;

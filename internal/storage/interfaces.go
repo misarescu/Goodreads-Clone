@@ -49,6 +49,8 @@ type BookRepository interface {
 	List(ctx context.Context, limit, offset int64) ([]db.Book, error)
 	Search(ctx context.Context, params SearchParams) ([]db.Book, int64, error)
 	Count(ctx context.Context) (int64, error)
+	// CountAuthors returns the number of distinct authors across all books.
+	CountAuthors(ctx context.Context) (int64, error)
 	// ListByTag returns one page of the books carrying tag, newest first.
 	ListByTag(ctx context.Context, tag string, limit, offset int64) ([]db.Book, error)
 	// ListByTagTitle returns one page of the books carrying exactly tag, ordered by title then id,

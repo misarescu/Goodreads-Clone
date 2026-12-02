@@ -1,0 +1,27 @@
+meta {
+  name: Get Catalog Stats
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/api/stats/catalog
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns the number of books and of distinct authors", function () {
+    expect(res.body.books).to.be.a("number").and.at.least(1);
+    expect(res.body.authors).to.be.a("number").and.at.least(1);
+    expect(res.body.authors).to.be.at.most(res.body.books);
+  });
+}
+
+docs {
+  Response: 200 OK {"books": <number>, "authors": <number>}
+}

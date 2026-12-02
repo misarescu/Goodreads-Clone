@@ -10,6 +10,20 @@ import (
 	"database/sql"
 )
 
+const countAuthors = `-- name: CountAuthors :one
+
+SELECT COUNT(DISTINCT author) FROM books
+`
+
+// Full-text search (SearchBooks, CountSearchBooks) is hand-written in
+// internal/storage/books.go: sqlc cannot parse FTS5's MATCH on the table name.
+func (q *Queries) CountAuthors(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countAuthors)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countBooks = `-- name: CountBooks :one
 SELECT COUNT(*) FROM books
 `
