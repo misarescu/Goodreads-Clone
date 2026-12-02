@@ -8,6 +8,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"goodreads-clone.com/internal/db"
@@ -41,6 +42,16 @@ type BookWithStats struct {
 	Tags          []string `json:"tags"`
 	AverageRating *float64 `json:"average_rating"`
 	ReviewCount   int64    `json:"review_count"`
+	IsNew         bool     `json:"is_new"`
+}
+
+// NewBookWindow is how long after being added a book counts as new.
+const NewBookWindow = 30 * 24 * time.Hour
+
+// isNew reports whether a book created at createdAt was added within NewBookWindow
+// of now. A book added exactly NewBookWindow ago is still new.
+func isNew(createdAt, now time.Time) bool {
+	return !createdAt.Before(now.Add(-NewBookWindow))
 }
 
 // SaveReview creates the user's review of a book or replaces the existing one.
@@ -126,9 +137,10 @@ func (b *Business) WithReviewStats(ctx context.Context, books []db.Book) ([]Book
 	for _, s := range stats {
 		byBook[s.BookID] = s
 	}
+	now := b.now()
 	out := make([]BookWithStats, len(books))
 	for i, bk := range books {
-		out[i] = BookWithStats{Book: bk, Tags: orEmpty(tags[bk.ID])}
+		out[i] = BookWithStats{Book: bk, Tags: orEmpty(tags[bk.ID]), IsNew: isNew(bk.CreatedAt, now)}
 		if s, ok := byBook[bk.ID]; ok && s.ReviewCount > 0 {
 			avg := math.Round(s.AverageRating*10) / 10
 			out[i].AverageRating = &avg

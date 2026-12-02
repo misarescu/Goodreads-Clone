@@ -6,6 +6,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -228,4 +229,33 @@ func TestBusiness_RatingSpread(t *testing.T) {
 	m.reviews.EXPECT().RatingCounts(ctx, int64(1)).Return(nil, errors.New("boom"))
 	_, err = b.RatingSpread(ctx, 1)
 	require.Error(t, err)
+}
+
+func TestBusiness_WithReviewStats_IsNew(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	day := 24 * time.Hour
+	tests := []struct {
+		name    string
+		created time.Time
+		want    bool
+	}{
+		{"29 days ago", now.Add(-29 * day), true},
+		{"31 days ago", now.Add(-31 * day), false},
+		{"exactly 30 days ago", now.Add(-30 * day), true},
+		{"30 days and a second ago", now.Add(-30*day - time.Second), false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b, m := newReviewBusiness(t)
+			b.Now = func() time.Time { return now }
+			m.books.EXPECT().TagsFor(ctx, []int64{1}).Return(nil, nil)
+			m.reviews.EXPECT().Stats(ctx, []int64{1}).Return(nil, nil)
+			got, err := b.WithReviewStats(ctx, []db.Book{{ID: 1, CreatedAt: tt.created}})
+			require.NoError(t, err)
+			require.Len(t, got, 1)
+			assert.Equal(t, tt.want, got[0].IsNew)
+		})
+	}
 }

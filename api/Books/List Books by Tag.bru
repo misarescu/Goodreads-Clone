@@ -40,4 +40,5 @@ docs {
   - offset (optional): default 0
 
   Every book in the response has an integer `review_count` (0 without reviews) and a sorted `tags` array (`[]` when none).
+  Every book also has a boolean `is_new`, true when the book was added in the last 30 days (always present).
 }

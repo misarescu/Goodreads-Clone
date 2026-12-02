@@ -36,6 +36,7 @@ docs {
   - offset (optional): Number of books to skip (default: 0)
 
   Every book has an integer `review_count` (0 without reviews) and `average_rating` (null without reviews).
+  Every book also has a boolean `is_new`, true when the book was added in the last 30 days (always present).
 
   Response: 200 OK
   ```json
