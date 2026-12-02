@@ -1,0 +1,23 @@
+meta {
+  name: gc-101 Tag Book
+  type: http
+  seq: 59
+}
+
+put {
+  url: {{baseUrl}}/api/books/{{gc101BookId}}/tags
+  body: json
+  auth: none
+}
+
+body:json {
+  {"tags": ["gc101-{{runId}}"]}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Tags the book with gc101-{{runId}}.
+}
