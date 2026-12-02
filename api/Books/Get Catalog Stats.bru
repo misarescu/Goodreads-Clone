@@ -15,9 +15,9 @@ assert {
 }
 
 tests {
-  test("returns the number of books and of distinct authors", function () {
-    expect(res.body.books).to.be.a("number").and.at.least(1);
-    expect(res.body.authors).to.be.a("number").and.at.least(1);
+  test("returns the number of books and of distinct authors (gc-86)", function () {
+    expect(res.body.books).to.be.a("number").and.at.least(0);
+    expect(res.body.authors).to.be.a("number").and.at.least(0);
     expect(res.body.authors).to.be.at.most(res.body.books);
   });
 }

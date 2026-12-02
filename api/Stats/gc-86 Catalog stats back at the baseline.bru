@@ -1,0 +1,28 @@
+meta {
+  name: gc-86 Catalog stats back at the baseline
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/api/stats/catalog
+  body: none
+  auth: none
+}
+
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("counts 0 more books and 0 more distinct authors than the baseline", function () {
+    const base = bru.getVar("gc86Base");
+    expect(res.body.books).to.equal(base.books + 0);
+    expect(res.body.authors).to.equal(base.authors + 0);
+  });
+}
+
+docs {
+  gc-86 Catalog stats back at the baseline. Response: 200
+}
