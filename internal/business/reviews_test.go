@@ -259,3 +259,51 @@ func TestBusiness_WithReviewStats_IsNew(t *testing.T) {
 		})
 	}
 }
+
+func TestBusiness_GetBookDetail_RatingHistogram(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	b, m := newReviewBusiness(t)
+	m.books.EXPECT().GetByID(ctx, int64(1)).Return(&db.Book{ID: 1}, nil)
+	m.reviews.EXPECT().Stats(ctx, []int64{1}).Return(nil, nil)
+	m.books.EXPECT().TagsFor(ctx, []int64{1}).Return(nil, nil)
+	m.reviews.EXPECT().Ratings(ctx, int64(1)).Return([]int64{5, 4, 5, 1}, nil)
+	got, err := b.GetBookDetail(ctx, 1)
+	require.NoError(t, err)
+	assert.Equal(t, [5]int{1, 0, 0, 1, 2}, got.RatingHistogram)
+
+	// No ratings: five zeros.
+	b, m = newReviewBusiness(t)
+	m.books.EXPECT().GetByID(ctx, int64(2)).Return(&db.Book{ID: 2}, nil)
+	m.reviews.EXPECT().Stats(ctx, []int64{2}).Return(nil, nil)
+	m.books.EXPECT().TagsFor(ctx, []int64{2}).Return(nil, nil)
+	m.reviews.EXPECT().Ratings(ctx, int64(2)).Return(nil, nil)
+	got, err = b.GetBookDetail(ctx, 2)
+	require.NoError(t, err)
+	assert.Equal(t, [5]int{}, got.RatingHistogram)
+
+	// Out-of-range rating: Histogram error is returned.
+	b, m = newReviewBusiness(t)
+	m.books.EXPECT().GetByID(ctx, int64(3)).Return(&db.Book{ID: 3}, nil)
+	m.reviews.EXPECT().Stats(ctx, []int64{3}).Return(nil, nil)
+	m.books.EXPECT().TagsFor(ctx, []int64{3}).Return(nil, nil)
+	m.reviews.EXPECT().Ratings(ctx, int64(3)).Return([]int64{6}, nil)
+	_, err = b.GetBookDetail(ctx, 3)
+	require.Error(t, err)
+
+	// Storage error.
+	b, m = newReviewBusiness(t)
+	m.books.EXPECT().GetByID(ctx, int64(4)).Return(&db.Book{ID: 4}, nil)
+	m.reviews.EXPECT().Stats(ctx, []int64{4}).Return(nil, nil)
+	m.books.EXPECT().TagsFor(ctx, []int64{4}).Return(nil, nil)
+	m.reviews.EXPECT().Ratings(ctx, int64(4)).Return(nil, errors.New("boom"))
+	_, err = b.GetBookDetail(ctx, 4)
+	require.Error(t, err)
+
+	// Missing book.
+	b, m = newReviewBusiness(t)
+	m.books.EXPECT().GetByID(ctx, int64(9)).Return(nil, sql.ErrNoRows)
+	_, err = b.GetBookDetail(ctx, 9)
+	require.ErrorIs(t, err, sql.ErrNoRows)
+}

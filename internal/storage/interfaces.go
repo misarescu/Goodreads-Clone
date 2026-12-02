@@ -135,6 +135,8 @@ type ReviewRepository interface {
 	Count(ctx context.Context) (int64, error)
 	// RatingCounts returns a book's review count per rating, for ratings that have any.
 	RatingCounts(ctx context.Context, bookID int64) ([]db.GetRatingCountsRow, error)
+	// Ratings returns the rating of each of a book's reviews.
+	Ratings(ctx context.Context, bookID int64) ([]int64, error)
 }
 
 // RecommendationRepository defines operations for book recommendations.

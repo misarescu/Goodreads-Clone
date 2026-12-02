@@ -23,6 +23,7 @@ github.com/hashicorp/golang-lru/simplelru
 github.com/hashicorp/golang-lru/v2
 github.com/hashicorp/golang-lru/v2/internal
 github.com/hashicorp/golang-lru/v2/simplelru
+github.com/misarescu/GoodreadsGoLib/ratings
 github.com/open-feature/flagd-schemas/json
 github.com/open-feature/flagd/core/pkg/evaluator
 github.com/open-feature/flagd/core/pkg/logger
