@@ -74,9 +74,10 @@ func (b *Business) CountBooks(ctx context.Context) (int64, error) {
 type CatalogStats struct {
 	Books   int64 `json:"books"`
 	Authors int64 `json:"authors"`
+	Reviews int64 `json:"reviews"`
 }
 
-// CatalogStats returns the number of books and of distinct authors in the catalog.
+// CatalogStats returns the number of books, of distinct authors and of reviews in the catalog.
 func (b *Business) CatalogStats(ctx context.Context) (CatalogStats, error) {
 	books, err := b.Storage.Books.Count(ctx)
 	if err != nil {
@@ -86,5 +87,9 @@ func (b *Business) CatalogStats(ctx context.Context) (CatalogStats, error) {
 	if err != nil {
 		return CatalogStats{}, fmt.Errorf("failed to count authors: %w", err)
 	}
-	return CatalogStats{Books: books, Authors: authors}, nil
+	reviews, err := b.Storage.Reviews.Count(ctx)
+	if err != nil {
+		return CatalogStats{}, fmt.Errorf("failed to count reviews: %w", err)
+	}
+	return CatalogStats{Books: books, Authors: authors, Reviews: reviews}, nil
 }

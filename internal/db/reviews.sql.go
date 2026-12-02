@@ -11,6 +11,17 @@ import (
 	"time"
 )
 
+const countReviews = `-- name: CountReviews :one
+SELECT COUNT(*) FROM reviews
+`
+
+func (q *Queries) CountReviews(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countReviews)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteReview = `-- name: DeleteReview :execrows
 DELETE FROM reviews WHERE book_id = ? AND user_id = ?
 `
