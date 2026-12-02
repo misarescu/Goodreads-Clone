@@ -96,3 +96,12 @@ func (r *reviewRepository) RatingCounts(ctx context.Context, bookID int64) ([]db
 	}
 	return rows, nil
 }
+
+// Count returns the number of reviews across all books.
+func (r *reviewRepository) Count(ctx context.Context) (int64, error) {
+	n, err := r.queries.CountReviews(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("count reviews query failed: %w", err)
+	}
+	return n, nil
+}

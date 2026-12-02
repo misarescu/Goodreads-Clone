@@ -48,3 +48,6 @@ SELECT rating, COUNT(*) AS review_count
 FROM reviews
 WHERE book_id = ?
 GROUP BY rating;
+
+-- name: CountReviews :one
+SELECT COUNT(*) FROM reviews;

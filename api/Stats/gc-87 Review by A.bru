@@ -1,0 +1,26 @@
+meta {
+  name: gc-87 Review by A
+  type: http
+  seq: 34
+}
+
+post {
+  url: {{baseUrl}}/api/books/{{gc87Book}}/reviews
+  body: json
+  auth: none
+}
+
+body:json {
+  {"user_id":{{gc87UserA}},"rating":4,"body":"gc-87 review a"}
+}
+
+
+assert {
+  res.status: in [200, 201]
+}
+
+
+
+docs {
+  gc-87 Review by A.
+}

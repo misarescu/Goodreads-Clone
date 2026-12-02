@@ -72,3 +72,24 @@ func TestReviewRepository_RatingCounts(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, rows)
 }
+
+func TestReviewRepository_Count(t *testing.T) {
+	t.Parallel()
+	s := newTestStorage(t)
+	ctx := context.Background()
+
+	n, err := s.Reviews.Count(ctx)
+	require.NoError(t, err)
+	assert.Zero(t, n)
+
+	b1 := createTestBook(t, s, "First", "A")
+	b2 := createTestBook(t, s, "Second", "A")
+	u := createTestUser(t, s, "a@example.com", "alice")
+	for _, id := range []int64{b1.ID, b2.ID} {
+		_, err := s.Reviews.Upsert(ctx, id, u.ID, 4, "x")
+		require.NoError(t, err)
+	}
+	n, err = s.Reviews.Count(ctx)
+	require.NoError(t, err)
+	assert.EqualValues(t, 2, n)
+}

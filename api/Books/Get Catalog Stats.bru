@@ -15,13 +15,14 @@ assert {
 }
 
 tests {
-  test("returns the number of books and of distinct authors (gc-86)", function () {
+  test("returns the number of books, of distinct authors and of reviews (gc-86, gc-87)", function () {
     expect(res.body.books).to.be.a("number").and.at.least(0);
     expect(res.body.authors).to.be.a("number").and.at.least(0);
     expect(res.body.authors).to.be.at.most(res.body.books);
+    expect(res.body.reviews).to.be.a("number").and.at.least(0);
   });
 }
 
 docs {
-  Response: 200 OK {"books": <number>, "authors": <number>}
+  Response: 200 OK {"books": <number>, "authors": <number>, "reviews": <number>}
 }

@@ -1,0 +1,31 @@
+meta {
+  name: gc-87 Catalog stats baseline
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{baseUrl}}/api/stats/catalog
+  body: none
+  auth: none
+}
+
+
+script:post-response {
+  bru.setVar("gc87Base", { books: res.body.books, authors: res.body.authors, reviews: res.body.reviews });
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns the number of reviews as an integer", function () {
+    expect(Number.isInteger(res.body.reviews)).to.equal(true);
+    expect(res.body.reviews).to.be.at.least(0);
+  });
+}
+
+docs {
+  gc-87 Catalog stats baseline.
+}
