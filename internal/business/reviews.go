@@ -11,6 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/misarescu/GoodreadsGoLib/ratings"
+
 	"goodreads-clone.com/internal/db"
 )
 
@@ -157,6 +159,40 @@ func (b *Business) WithReviewStat(ctx context.Context, book *db.Book) (*BookWith
 		return nil, err
 	}
 	return &out[0], nil
+}
+
+// BookDetail is a book with its review statistics and rating histogram.
+type BookDetail struct {
+	BookWithStats
+
+	// RatingHistogram counts the book's ratings per star; index 0 is 1 star.
+	RatingHistogram [5]int `json:"rating_histogram"`
+}
+
+// GetBookDetail returns a book with its review statistics and rating histogram.
+// It returns an error wrapping sql.ErrNoRows when the book does not exist.
+func (b *Business) GetBookDetail(ctx context.Context, id int64) (*BookDetail, error) {
+	book, err := b.GetBookByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	withStats, err := b.WithReviewStat(ctx, book)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := b.Storage.Reviews.Ratings(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list ratings: %w", err)
+	}
+	stars := make([]int, len(rows))
+	for i, r := range rows {
+		stars[i] = int(r)
+	}
+	hist, err := ratings.Histogram(stars)
+	if err != nil {
+		return nil, fmt.Errorf("failed to compute rating histogram: %w", err)
+	}
+	return &BookDetail{BookWithStats: *withStats, RatingHistogram: hist}, nil
 }
 
 // ListUserReviews returns the reviews a user wrote, newest first, each with

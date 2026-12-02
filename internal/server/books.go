@@ -140,18 +140,13 @@ func (s *Server) handleGetBookByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	book, err := s.business.GetBookByID(r.Context(), id)
-	if err != nil {
-		handleDBError(w, err)
-		return
-	}
-	withStats, err := s.business.WithReviewStat(r.Context(), book)
+	detail, err := s.business.GetBookDetail(r.Context(), id)
 	if err != nil {
 		handleDBError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, withStats)
+	writeJSON(w, http.StatusOK, detail)
 }
 
 // searchBooksResponse is a page of search results with the total number of matches.

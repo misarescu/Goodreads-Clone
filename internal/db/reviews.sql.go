@@ -144,6 +144,33 @@ func (q *Queries) GetReviewStats(ctx context.Context, bookIds []int64) ([]GetRev
 	return items, nil
 }
 
+const listRatingsByBook = `-- name: ListRatingsByBook :many
+SELECT rating FROM reviews WHERE book_id = ? ORDER BY id
+`
+
+func (q *Queries) ListRatingsByBook(ctx context.Context, bookID int64) ([]int64, error) {
+	rows, err := q.db.QueryContext(ctx, listRatingsByBook, bookID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var rating int64
+		if err := rows.Scan(&rating); err != nil {
+			return nil, err
+		}
+		items = append(items, rating)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listReviewsByBook = `-- name: ListReviewsByBook :many
 SELECT r.id, r.book_id, r.user_id, u.username, r.rating, r.body, r.created_at, r.updated_at
 FROM reviews r

@@ -51,3 +51,6 @@ GROUP BY rating;
 
 -- name: CountReviews :one
 SELECT COUNT(*) FROM reviews;
+
+-- name: ListRatingsByBook :many
+SELECT rating FROM reviews WHERE book_id = ? ORDER BY id;

@@ -475,6 +475,74 @@ func (_c *MockReviewRepository_RatingCounts_Call) RunAndReturn(run func(ctx cont
 	return _c
 }
 
+// Ratings provides a mock function for the type MockReviewRepository
+func (_mock *MockReviewRepository) Ratings(ctx context.Context, bookID int64) ([]int64, error) {
+	ret := _mock.Called(ctx, bookID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Ratings")
+	}
+
+	var r0 []int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) ([]int64, error)); ok {
+		return returnFunc(ctx, bookID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) []int64); ok {
+		r0 = returnFunc(ctx, bookID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]int64)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int64) error); ok {
+		r1 = returnFunc(ctx, bookID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockReviewRepository_Ratings_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Ratings'
+type MockReviewRepository_Ratings_Call struct {
+	*mock.Call
+}
+
+// Ratings is a helper method to define mock.On call
+//   - ctx context.Context
+//   - bookID int64
+func (_e *MockReviewRepository_Expecter) Ratings(ctx interface{}, bookID interface{}) *MockReviewRepository_Ratings_Call {
+	return &MockReviewRepository_Ratings_Call{Call: _e.mock.On("Ratings", ctx, bookID)}
+}
+
+func (_c *MockReviewRepository_Ratings_Call) Run(run func(ctx context.Context, bookID int64)) *MockReviewRepository_Ratings_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int64
+		if args[1] != nil {
+			arg1 = args[1].(int64)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockReviewRepository_Ratings_Call) Return(int64s []int64, err error) *MockReviewRepository_Ratings_Call {
+	_c.Call.Return(int64s, err)
+	return _c
+}
+
+func (_c *MockReviewRepository_Ratings_Call) RunAndReturn(run func(ctx context.Context, bookID int64) ([]int64, error)) *MockReviewRepository_Ratings_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Stats provides a mock function for the type MockReviewRepository
 func (_mock *MockReviewRepository) Stats(ctx context.Context, bookIDs []int64) ([]db.GetReviewStatsRow, error) {
 	ret := _mock.Called(ctx, bookIDs)
