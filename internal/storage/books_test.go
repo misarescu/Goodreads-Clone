@@ -379,3 +379,20 @@ func TestBookRepository_Rating(t *testing.T) {
 	_, err = s.Books.Update(ctx, params)
 	assert.Error(t, err, "DB must reject off-increment ratings")
 }
+
+func TestBookRepositoryCountAuthors(t *testing.T) {
+	s := newTestStorage(t)
+	ctx := context.Background()
+
+	n, err := s.Books.CountAuthors(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, int64(0), n)
+
+	for i, author := range []string{"A", "A", "B"} {
+		_, err := s.Books.Create(ctx, db.CreateBookParams{Title: fmt.Sprintf("t%d", i), Author: author})
+		require.NoError(t, err)
+	}
+	n, err = s.Books.CountAuthors(ctx)
+	require.NoError(t, err)
+	assert.Equal(t, int64(2), n)
+}

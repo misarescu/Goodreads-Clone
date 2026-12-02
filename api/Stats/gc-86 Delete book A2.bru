@@ -1,0 +1,20 @@
+meta {
+  name: gc-86 Delete book A2
+  type: http
+  seq: 8
+}
+
+delete {
+  url: {{baseUrl}}/api/books/{{gc86A2}}
+  body: none
+  auth: none
+}
+
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  gc-86 Delete book A2. Response: 204
+}

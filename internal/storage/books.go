@@ -74,6 +74,15 @@ func (r *bookRepository) Count(ctx context.Context) (int64, error) {
 	return n, nil
 }
 
+// CountAuthors returns the number of distinct authors across all books.
+func (r *bookRepository) CountAuthors(ctx context.Context) (int64, error) {
+	n, err := r.queries.CountAuthors(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("count authors query failed: %w", err)
+	}
+	return n, nil
+}
+
 // Search runs a full-text query (an FTS5 MATCH expression, see business.ParseSearchQuery)
 // and returns one page of books ranked by bm25 (title weighted above author), plus the total
 // number of matches. The SQL is hand-written because sqlc cannot parse FTS5's MATCH.

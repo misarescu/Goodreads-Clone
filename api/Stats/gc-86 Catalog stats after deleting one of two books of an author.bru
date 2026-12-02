@@ -1,0 +1,28 @@
+meta {
+  name: gc-86 Catalog stats after deleting one of an two books of an author
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/stats/catalog
+  body: none
+  auth: none
+}
+
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("counts 2 more books and 2 more distinct authors than the baseline", function () {
+    const base = bru.getVar("gc86Base");
+    expect(res.body.books).to.equal(base.books + 2);
+    expect(res.body.authors).to.equal(base.authors + 2);
+  });
+}
+
+docs {
+  gc-86 Catalog stats after deleting one of an two books of an author. Response: 200
+}

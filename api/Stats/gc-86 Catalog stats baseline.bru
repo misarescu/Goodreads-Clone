@@ -1,0 +1,31 @@
+meta {
+  name: gc-86 Catalog stats baseline
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/stats/catalog
+  body: none
+  auth: none
+}
+
+script:post-response {
+  bru.setVar("gc86Base", { books: res.body.books, authors: res.body.authors });
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns the number of books and of distinct authors as integers", function () {
+    expect(Number.isInteger(res.body.books)).to.equal(true);
+    expect(Number.isInteger(res.body.authors)).to.equal(true);
+    expect(res.body.authors).to.be.at.most(res.body.books);
+  });
+}
+
+docs {
+  gc-86 Catalog stats baseline. Response: 200
+}

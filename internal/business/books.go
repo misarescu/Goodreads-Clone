@@ -69,3 +69,22 @@ func (b *Business) CountBooks(ctx context.Context) (int64, error) {
 	}
 	return n, nil
 }
+
+// CatalogStats is the size of the catalog.
+type CatalogStats struct {
+	Books   int64 `json:"books"`
+	Authors int64 `json:"authors"`
+}
+
+// CatalogStats returns the number of books and of distinct authors in the catalog.
+func (b *Business) CatalogStats(ctx context.Context) (CatalogStats, error) {
+	books, err := b.Storage.Books.Count(ctx)
+	if err != nil {
+		return CatalogStats{}, fmt.Errorf("failed to count books: %w", err)
+	}
+	authors, err := b.Storage.Books.CountAuthors(ctx)
+	if err != nil {
+		return CatalogStats{}, fmt.Errorf("failed to count authors: %w", err)
+	}
+	return CatalogStats{Books: books, Authors: authors}, nil
+}
