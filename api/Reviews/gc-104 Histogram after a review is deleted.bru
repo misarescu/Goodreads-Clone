@@ -1,0 +1,27 @@
+meta {
+  name: gc-104 Histogram after a review is deleted
+  type: http
+  seq: 80
+}
+
+get {
+  url: {{baseUrl}}/api/books/{{gc104BookId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("rating_histogram counts reviews per star", function () {
+    expect(res.body.id).to.equal(bru.getVar("gc104BookId"));
+    expect(res.body.rating_histogram).to.deep.equal([0, 1, 0, 0, 0]);
+    expect(res.body.rating_histogram).to.have.lengthOf(5);
+  });
+}
+
+docs {
+  GET /api/books/{id} returns rating_histogram: five counts for 1 to 5 stars (index 0 = 1 star). Only A's 2 star review remains.
+}

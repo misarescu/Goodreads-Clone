@@ -1,0 +1,19 @@
+meta {
+  name: gc-104 Book detail of a deleted book
+  type: http
+  seq: 82
+}
+
+get {
+  url: {{baseUrl}}/api/books/{{gc104BookId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 404
+}
+
+docs {
+  The book was just deleted. Response: 404 Not Found.
+}

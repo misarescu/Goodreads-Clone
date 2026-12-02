@@ -1,0 +1,33 @@
+meta {
+  name: gc-104 Review by B 5 stars
+  type: http
+  seq: 75
+}
+
+post {
+  url: {{baseUrl}}/api/books/{{gc104BookId}}/reviews
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "user_id": {{gc104UserBId}},
+    "rating": 5,
+    "body": "gc-104 rating 5."
+  }
+}
+
+assert {
+  res.status: in [200, 201]
+}
+
+tests {
+  test("returns the review with the rating", function () {
+    expect(res.body.rating).to.equal(5);
+  });
+}
+
+docs {
+  User B rates the gc-104 book 5 stars (a second review by the same user replaces the first).
+}

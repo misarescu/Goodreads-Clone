@@ -1,0 +1,19 @@
+meta {
+  name: gc-104 Teardown User B
+  type: http
+  seq: 84
+}
+
+delete {
+  url: {{baseUrl}}/api/users/{{gc104UserBId}}
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 204
+}
+
+docs {
+  Deletes reviewer B.
+}
