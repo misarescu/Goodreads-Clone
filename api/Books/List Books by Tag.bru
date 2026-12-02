@@ -26,6 +26,7 @@ tests {
 
     expect(res.body).to.be.an("array").with.lengthOf(1);
     expect(res.body[0].id).to.equal(bru.getVar("bookId"));
+    expect(res.body[0].review_count).to.be.a("number");
     expect(res.body[0].tags).to.include("sci-fi-" + runId);
   });
 }
@@ -38,5 +39,5 @@ docs {
   - limit (optional): default 20, max 100
   - offset (optional): default 0
 
-  Every book in the response has a sorted `tags` array (`[]` when none).
+  Every book in the response has an integer `review_count` (0 without reviews) and a sorted `tags` array (`[]` when none).
 }

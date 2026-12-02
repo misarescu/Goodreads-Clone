@@ -23,7 +23,8 @@ tests {
   test("returns an array of at most limit books", function () {
     expect(res.body).to.be.an("array");
     expect(res.body.length).to.be.at.most(20);
-    res.body.forEach((b) => expect(b).to.include.keys("id", "title", "author", "tags"));
+    res.body.forEach((b) => expect(b).to.include.keys("id", "title", "author", "tags", "review_count", "average_rating"));
+    res.body.forEach((b) => expect(b.review_count).to.be.a("number").and.at.least(0));
   });
 }
 
@@ -33,6 +34,8 @@ docs {
   Query Parameters:
   - limit (optional): Number of books to return (default: 20, max: 100)
   - offset (optional): Number of books to skip (default: 0)
+
+  Every book has an integer `review_count` (0 without reviews) and `average_rating` (null without reviews).
 
   Response: 200 OK
   ```json

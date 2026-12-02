@@ -309,6 +309,54 @@ func TestHandleSearchBooksReviewStats(t *testing.T) {
 	}
 }
 
+func TestHandleGetBooksReviewCount(t *testing.T) {
+	for _, tc := range []struct{ name, url string }{
+		{"list", "/api/books"},
+		{"tag", "/api/books?tag=fantasy"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			list := []db.Book{{ID: 1, Title: "A"}, {ID: 2, Title: "B"}, {ID: 3, Title: "C"}}
+			books := mocks.NewMockBookRepository(t)
+			books.EXPECT().TagsFor(mock.Anything, mock.Anything).Return(map[int64][]string{}, nil)
+			if tc.name == "tag" {
+				books.EXPECT().ListByTag(mock.Anything, "fantasy", mock.Anything, mock.Anything).Return(list, nil)
+			} else {
+				books.EXPECT().List(mock.Anything, mock.Anything, mock.Anything).Return(list, nil)
+			}
+			reviews := mocks.NewMockReviewRepository(t)
+			reviews.EXPECT().Stats(mock.Anything, []int64{1, 2, 3}).Return([]db.GetReviewStatsRow{
+				{BookID: 1, AverageRating: 4, ReviewCount: 4},
+				{BookID: 3, AverageRating: 2, ReviewCount: 1},
+			}, nil).Once()
+			s := &Server{
+				business: &business.Business{Storage: &storage.Storage{Books: books, Reviews: reviews}},
+				mux:      http.NewServeMux(),
+			}
+			s.registerRoutes()
+
+			rec := httptest.NewRecorder()
+			s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.url, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200 (%s)", rec.Code, rec.Body.String())
+			}
+			var got []map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			want := []float64{4, 0, 1}
+			if len(got) != len(want) {
+				t.Fatalf("got %d books", len(got))
+			}
+			for i, w := range want {
+				v, ok := got[i]["review_count"]
+				if !ok || v != w {
+					t.Errorf("book %d review_count = %v (present %v), want %v", i+1, v, ok, w)
+				}
+			}
+		})
+	}
+}
+
 // noStats is a review repository that reports no reviews for any book.
 func noStats(t *testing.T) *mocks.MockReviewRepository {
 	t.Helper()
