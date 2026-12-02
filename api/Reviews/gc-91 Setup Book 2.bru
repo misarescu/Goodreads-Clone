@@ -1,0 +1,33 @@
+meta {
+  name: gc-91 Setup Book 2
+  type: http
+  seq: 42
+}
+
+post {
+  url: {{baseUrl}}/api/books
+  body: json
+  auth: none
+}
+
+body:json {
+  {"title": "gc-91 Book 2 {{runId}}", "author": "Suite Author", "page_count": 100, "isbn": "978-912-{{runId}}"}
+}
+
+script:post-response {
+  bru.setVar("gc91Book2Id", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+tests {
+  test("creates it", function () {
+    expect(res.body.id).to.be.a("number");
+  });
+}
+
+docs {
+  Creates book 2 of the gc-91 requests. Teardown deletes it.
+}

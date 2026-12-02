@@ -1,0 +1,23 @@
+meta {
+  name: gc-91 Tag Book 2
+  type: http
+  seq: 43
+}
+
+put {
+  url: {{baseUrl}}/api/books/{{gc91Book2Id}}/tags
+  body: json
+  auth: none
+}
+
+body:json {
+  {"tags": ["gc91-{{runId}}"]}
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Tags the book with gc91-{{runId}} so the tag list finds only the gc-91 books.
+}

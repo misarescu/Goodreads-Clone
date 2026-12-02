@@ -1,0 +1,23 @@
+meta {
+  name: gc-91 Review of Book 1 by B
+  type: http
+  seq: 49
+}
+
+post {
+  url: {{baseUrl}}/api/books/{{gc91Book1Id}}/reviews
+  body: json
+  auth: none
+}
+
+body:json {
+  {"user_id": {{gc91UserBId}}, "rating": 4, "body": "gc-91 review."}
+}
+
+assert {
+  res.status: in [200, 201]
+}
+
+docs {
+  User B reviews gc-91 book 1.
+}
