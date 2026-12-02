@@ -11,7 +11,9 @@ get {
 }
 
 script:post-response {
-  bru.setVar("gc77SnapB1", res.body);
+  var snap = Object.assign({}, res.body);
+  delete snap.rating_histogram;
+  bru.setVar("gc77SnapB1", snap);
 }
 
 assert {
