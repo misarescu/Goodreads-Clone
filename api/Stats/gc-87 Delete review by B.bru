@@ -1,0 +1,24 @@
+meta {
+  name: gc-87 Delete review by B
+  type: http
+  seq: 38
+}
+
+delete {
+  url: {{baseUrl}}/api/books/{{gc87Book}}/reviews/{{gc87UserB}}
+  body: none
+  auth: none
+}
+
+
+
+
+assert {
+  res.status: eq 204
+}
+
+
+
+docs {
+  gc-87 Delete review by B.
+}

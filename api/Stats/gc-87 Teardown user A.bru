@@ -1,0 +1,24 @@
+meta {
+  name: gc-87 Teardown user A
+  type: http
+  seq: 42
+}
+
+delete {
+  url: {{baseUrl}}/api/users/{{gc87UserA}}
+  body: none
+  auth: none
+}
+
+
+
+
+assert {
+  res.status: eq 204
+}
+
+
+
+docs {
+  gc-87 Teardown user A.
+}

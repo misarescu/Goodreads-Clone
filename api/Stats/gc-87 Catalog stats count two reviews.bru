@@ -1,0 +1,31 @@
+meta {
+  name: gc-87 Catalog stats count two reviews
+  type: http
+  seq: 37
+}
+
+get {
+  url: {{baseUrl}}/api/stats/catalog
+  body: none
+  auth: none
+}
+
+
+
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("reviews is the baseline plus 2, books and authors plus 1", function () {
+    const base = bru.getVar("gc87Base");
+    expect(res.body.reviews).to.equal(base.reviews + 2);
+    expect(res.body.books).to.equal(base.books + 1);
+    expect(res.body.authors).to.equal(base.authors + 1);
+  });
+}
+
+docs {
+  gc-87 Catalog stats count two reviews.
+}

@@ -1,0 +1,31 @@
+meta {
+  name: gc-87 Catalog stats after the book and its reviews are deleted
+  type: http
+  seq: 41
+}
+
+get {
+  url: {{baseUrl}}/api/stats/catalog
+  body: none
+  auth: none
+}
+
+
+
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("reviews is the baseline plus 0, books and authors plus 0", function () {
+    const base = bru.getVar("gc87Base");
+    expect(res.body.reviews).to.equal(base.reviews + 0);
+    expect(res.body.books).to.equal(base.books + 0);
+    expect(res.body.authors).to.equal(base.authors + 0);
+  });
+}
+
+docs {
+  gc-87 Catalog stats after the book and its reviews are deleted.
+}

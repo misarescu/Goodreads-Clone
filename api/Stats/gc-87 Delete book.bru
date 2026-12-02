@@ -1,0 +1,24 @@
+meta {
+  name: gc-87 Delete book
+  type: http
+  seq: 40
+}
+
+delete {
+  url: {{baseUrl}}/api/books/{{gc87Book}}
+  body: none
+  auth: none
+}
+
+
+
+
+assert {
+  res.status: eq 204
+}
+
+
+
+docs {
+  gc-87 Delete book.
+}
