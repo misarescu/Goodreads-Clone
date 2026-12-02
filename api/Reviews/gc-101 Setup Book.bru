@@ -1,0 +1,27 @@
+meta {
+  name: gc-101 Setup Book
+  type: http
+  seq: 58
+}
+
+post {
+  url: {{baseUrl}}/api/books
+  body: json
+  auth: none
+}
+
+body:json {
+  {"title": "gc-101 Book {{runId}}", "author": "Suite Author", "page_count": 100, "isbn": "978-101-{{runId}}"}
+}
+
+script:post-response {
+  bru.setVar("gc101BookId", res.body.id);
+}
+
+assert {
+  res.status: eq 201
+}
+
+docs {
+  Creates a book just now, so it was added within the last 30 days. Teardown deletes it.
+}

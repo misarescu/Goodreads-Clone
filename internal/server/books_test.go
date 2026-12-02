@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/mock"
 
@@ -363,4 +364,55 @@ func noStats(t *testing.T) *mocks.MockReviewRepository {
 	r := mocks.NewMockReviewRepository(t)
 	r.EXPECT().Stats(mock.Anything, mock.Anything).Return([]db.GetReviewStatsRow{}, nil).Maybe()
 	return r
+}
+
+func TestHandleGetBooksIsNew(t *testing.T) {
+	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	day := 24 * time.Hour
+	for _, tc := range []struct{ name, url string }{
+		{"list", "/api/books"},
+		{"tag", "/api/books?tag=fantasy"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			list := []db.Book{
+				{ID: 1, CreatedAt: now.Add(-29 * day)},
+				{ID: 2, CreatedAt: now.Add(-31 * day)},
+				{ID: 3, CreatedAt: now.Add(-30 * day)},
+			}
+			books := mocks.NewMockBookRepository(t)
+			books.EXPECT().TagsFor(mock.Anything, mock.Anything).Return(map[int64][]string{}, nil)
+			if tc.name == "tag" {
+				books.EXPECT().ListByTag(mock.Anything, "fantasy", mock.Anything, mock.Anything).Return(list, nil)
+			} else {
+				books.EXPECT().List(mock.Anything, mock.Anything, mock.Anything).Return(list, nil)
+			}
+			s := &Server{
+				business: &business.Business{
+					Storage: &storage.Storage{Books: books, Reviews: noStats(t)},
+					Now:     func() time.Time { return now },
+				},
+				mux: http.NewServeMux(),
+			}
+			s.registerRoutes()
+
+			rec := httptest.NewRecorder()
+			s.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.url, nil))
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d, want 200 (%s)", rec.Code, rec.Body.String())
+			}
+			var got []map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			want := []bool{true, false, true}
+			if len(got) != len(want) {
+				t.Fatalf("got %d books", len(got))
+			}
+			for i, w := range want {
+				if v, ok := got[i]["is_new"]; !ok || v != w {
+					t.Errorf("book %d is_new = %v (present %v), want %v", i+1, v, ok, w)
+				}
+			}
+		})
+	}
 }

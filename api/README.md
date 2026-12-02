@@ -66,7 +66,7 @@ Requests that predate this convention need no tag.
 - `GET /api/books/count` - Get the number of books in the catalog. Returns `200 OK` with `Content-Type: application/json` and `{"book_count": <number>}`.
 - `GET /api/books/{id}` - Get book by ID
 - `GET /api/books?isbn={isbn}` - Get book by ISBN
-- `GET /api/books?limit={limit}&offset={offset}` - List books (paginated). Also `?tag={tag}` lists only the books carrying a tag. Returns a JSON array; every book has `tags`, `average_rating` (one decimal, `null` without reviews) and an integer `review_count` (`0` without reviews)
+- `GET /api/books?limit={limit}&offset={offset}` - List books (paginated). Also `?tag={tag}` lists only the books carrying a tag. Returns a JSON array; every book has `tags`, `average_rating` (one decimal, `null` without reviews) an integer `review_count` (`0` without reviews) and a boolean `is_new` (`true` when the book was added in the last 30 days, always present)
 - `GET /api/books/search?q={query}&limit={limit}&offset={offset}` - Full-text search (FTS5) over title and author, ranked by bm25 with title weighted higher; the last word is a prefix match. Filters in `q`: `author:<word>`, `lang:<code>` (e.g. `q=hobbit author:tolkien lang:en`). Returns `{"books": [...], "total": N, "limit": N, "offset": N}`; a query with no searchable word or `author:` filter gets 400
 - `PUT /api/books/{id}` - Update book
 - `DELETE /api/books/{id}` - Delete book

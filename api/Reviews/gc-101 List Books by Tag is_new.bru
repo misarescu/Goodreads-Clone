@@ -1,0 +1,27 @@
+meta {
+  name: gc-101 List Books by Tag is_new
+  type: http
+  seq: 61
+}
+
+get {
+  url: {{baseUrl}}/api/books?tag=gc101-{{runId}}&limit=20&offset=0
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("gc-101 the tag list returns is_new true for a book just added", function () {
+    expect(res.body).to.be.an("array").with.lengthOf(1);
+    expect(res.body[0].id).to.equal(bru.getVar("gc101BookId"));
+    expect(res.body[0].is_new).to.equal(true);
+  });
+}
+
+docs {
+  GET /api/books?tag= returns is_new on each book.
+}

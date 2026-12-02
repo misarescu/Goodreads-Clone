@@ -1,0 +1,29 @@
+meta {
+  name: gc-101 List Books is_new
+  type: http
+  seq: 60
+}
+
+get {
+  url: {{baseUrl}}/api/books?limit=100&offset=0
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("gc-101 every listed book has a boolean is_new, true for a book just added", function () {
+    expect(res.body).to.be.an("array");
+    res.body.forEach((b) => expect(b.is_new).to.be.a("boolean"));
+    const book = res.body.find((b) => String(b.id) === String(bru.getVar("gc101BookId")));
+    expect(book, "book is listed").to.exist;
+    expect(book.is_new).to.equal(true);
+  });
+}
+
+docs {
+  GET /api/books returns is_new on each book: true when added in the last 30 days.
+}
