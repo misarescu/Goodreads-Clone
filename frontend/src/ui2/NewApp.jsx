@@ -10,6 +10,8 @@ import { ReviewsPage } from './Reviews.jsx'
 import { SearchResults } from './SearchResults.jsx'
 import { ShelvesPage } from './ShelvesPage.jsx'
 import { useUsers } from './useUsers.js'
+import { useFlag } from '../flagsContext.js'
+import { useFetch } from './useFetch.js'
 
 const NAV = [
   ['home', 'Home'],
@@ -47,7 +49,16 @@ function TopBar({ users, selected, onSelect, onSearch }) {
   )
 }
 
+// Shows the running app version. Renders nothing while loading or when /api/version fails.
+function VersionFooter() {
+  const v = useFetch('/api/version')
+  const version = v.status === 'ok' ? v.data?.version : null
+  if (typeof version !== 'string' || version === '') return null
+  return <footer className="app-footer">Version {version}</footer>
+}
+
 export function NewApp() {
+  const versionFooter = useFlag('version-footer')
   const { users, selected, select } = useUsers()
   // view: { page, bookId?, tag?, q?, from? }; `from` is the view a detail opened from.
   const [view, setView] = useState({ page: 'home' })
@@ -94,6 +105,7 @@ export function NewApp() {
         ))}
       </nav>
       <main className="main">{body}</main>
+      {versionFooter && <VersionFooter />}
     </div>
   )
 }
