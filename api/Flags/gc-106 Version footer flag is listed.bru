@@ -1,0 +1,36 @@
+meta {
+  name: gc-106 Version footer flag is listed
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/flags
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  const state = bru.getProcessEnv("E2E_FLAG_STATE") || "off";
+
+  test("gc-106 version-footer is a known flag, off by default", function () {
+    expect(res.body.flags).to.have.property("version-footer");
+    expect(res.body.flags["version-footer"]).to.be.a("boolean");
+    if (state !== "on") {
+      expect(res.body.flags["version-footer"]).to.equal(false);
+    }
+  });
+
+  test("gc-106 version-footer is on (flag on)", function () {
+    if (state !== "on") { return; }
+    expect(res.body.flags["version-footer"]).to.equal(true);
+  });
+}
+
+docs {
+  gc-106 /api/flags lists version-footer, false unless the flag is on.
+}

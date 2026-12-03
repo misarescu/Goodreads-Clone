@@ -1,0 +1,26 @@
+meta {
+  name: gc-106 Version is reported
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/version
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("gc-106 the version is a non-empty string the footer can show", function () {
+    expect(res.body.version).to.be.a("string");
+    expect(res.body.version.length).to.be.greaterThan(0);
+  });
+}
+
+docs {
+  gc-106 GET /api/version answers 200 {"version": "<version>"}, the value the footer shows as "Version <version>".
+}
