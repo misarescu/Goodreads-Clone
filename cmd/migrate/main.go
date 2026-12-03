@@ -27,14 +27,11 @@ func run(dbPath string) error {
 	if dbPath == "" {
 		dbPath = "goodreads.db"
 	}
-	db, err := sql.Open("sqlite", dbPath)
+	db, err := sql.Open("sqlite", dbPath+"?_pragma=foreign_keys(1)")
 	if err != nil {
 		return fmt.Errorf("opening database: %w", err)
 	}
 	defer func() { _ = db.Close() }()
-	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
-		return fmt.Errorf("enabling foreign keys: %w", err)
-	}
 	if err := migrate.Apply(context.Background(), db, dbmigrations.FS, "migrations"); err != nil {
 		return fmt.Errorf("applying migrations: %w", err)
 	}

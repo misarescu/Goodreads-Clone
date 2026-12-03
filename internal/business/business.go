@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 
 	dbmigrations "goodreads-clone.com/db"
@@ -26,14 +27,9 @@ type Config struct {
 // New creates a new Business instance with the given configuration.
 // It opens the database connection and initializes the storage layer.
 func New(cfg Config) (*Business, error) {
-	db, err := sql.Open("sqlite", cfg.DatabasePath)
+	db, err := sql.Open("sqlite", withForeignKeys(cfg.DatabasePath))
 	if err != nil {
 		return nil, fmt.Errorf("opening database: %w", err)
-	}
-
-	// Enable foreign keys for SQLite
-	if _, err := db.Exec("PRAGMA foreign_keys = ON"); err != nil {
-		return nil, fmt.Errorf("enabling foreign keys: %w", err)
 	}
 
 	if err := migrate.Apply(context.Background(), db, dbmigrations.FS, "migrations"); err != nil {
@@ -44,6 +40,16 @@ func New(cfg Config) (*Business, error) {
 	return &Business{
 		Storage: storage.New(db),
 	}, nil
+}
+
+// withForeignKeys adds a DSN pragma so every pooled connection enforces foreign keys
+// (SQLite settings are per connection, so a one-off PRAGMA only reaches one of them).
+func withForeignKeys(path string) string {
+	sep := "?"
+	if strings.Contains(path, "?") {
+		sep = "&"
+	}
+	return path + sep + "_pragma=foreign_keys(1)"
 }
 
 // Close releases all resources held by the Business instance.
