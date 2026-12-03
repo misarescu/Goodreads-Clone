@@ -35,8 +35,9 @@ func Register(key string, def bool) {
 	registry[key] = Flag{Key: key, Default: def}
 }
 
-// RegisterDefaults declares the flags the application ships. None are shipped now.
+// RegisterDefaults declares the flags the application ships.
 func RegisterDefaults() {
+	Register("version-footer", false)
 }
 
 // Unregister removes a flag from the registry (for tests).

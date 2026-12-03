@@ -115,6 +115,11 @@ body:has([data-ui="v2"]) {
 }
 [data-ui="v2"] .main { grid-area: main; padding: var(--space-4); min-width: 0; }
 
+[data-ui="v2"] .app-footer {
+  grid-column: 1 / -1; padding: var(--space-2) var(--space-3);
+  font-size: var(--font-sm); color: var(--muted); border-top: 1px solid var(--border);
+}
+
 /* Layout helpers */
 [data-ui="v2"] .stack { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 [data-ui="v2"] .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
