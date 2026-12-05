@@ -153,5 +153,5 @@ verify:
   targets:
     - name: staging
       stage: staging
-      schedule: "0 3 * * *"
+      schedule: "*/20 * * * *" # M20 acceptance: two scheduled runs, then back to "0 3 * * *"
       budgetUSD: 3
