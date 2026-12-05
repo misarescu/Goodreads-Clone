@@ -10,10 +10,38 @@ egress:
 # keep the bug-fix workflow, which naming a workflow would otherwise replace.
 workflow: build-e2e
 workflows: {bug: bug-fix}
-# The API suite, run against a stage that verifies a release with e2e-suite
+# The API suite, run against a stage that verifies a release with the e2e suite
 # (Frankie D116), and the suite the e2e test writer adds to.
 e2e:
   command: mise run e2e
+# Named test suites (Frankie D215). A run's `checks` gate runs the suites whose
+# paths the change touches: a frontend-only change skips the backend suites, a
+# Go change skips the frontend ones. The merge queue runs every one of them on
+# the updated branch, and each reports its own `frankie/<suite>` commit status.
+# The bug-fix workflow's reproducing test must fail one of the suites tagged
+# test. e2e, the API suite of the `e2e` section, runs only where it is named:
+# staging verifies a release with it.
+checks:
+  backend:lint:
+    run: [mise run deps:check, make backend-lint]
+    paths: &backend ["**/*.go", go.mod, go.sum, go-packages.txt, .golangci.yaml, "db/**", "static/**", Makefile, mise.toml]
+    tags: [lint, backend]
+  backend:test:
+    run: go test -race ./...
+    paths: *backend
+    tags: [test, backend]
+  frontend:lint:
+    run: [mise run deps:frontend, make frontend-lint]
+    paths: &frontend ["frontend/**", Makefile, mise.toml]
+    tags: [lint, frontend]
+  frontend:test:
+    run: make frontend-test
+    paths: *frontend
+    tags: [test, frontend]
+  e2e:
+    run: mise run e2e
+    phases: []
+    tags: [e2e]
 # Each release is prepared by Frankie's release agent (D129): it proposes the
 # semver bump and writes the notes while the release moves through its stages.
 # Once every stage passed, the factory tags the release commit vX.Y.Z (the
@@ -35,7 +63,7 @@ flags:
 # rolls back by committing the previous tag. It reaches the stage over the
 # tailnet through the Tailscale egress Service on its cluster (Frankie D118).
 # Once the stage reports the commit, the factory runs the API suite against it
-# (verify: e2e-suite, Frankie D116); a failure rolls the stage back and opens a
+# (the e2e suite, Frankie D116, D215); a failure rolls the stage back and opens a
 # bug issue. The suite cleans up after itself, so it passes again and again
 # against the stage's kept data (gc-71, gc-72).
 stages:
@@ -49,7 +77,7 @@ stages:
   - name: preview
     driver: flux-preview
     url: http://goodreads-previews.stages.svc.cluster.local/pr-{changeRequest}
-    verify: e2e-suite
+    verify: {suite: e2e}
     config:
       repo: misarescu/Goodreads-CD
       path: apps/goodreads/previews/inputs.yaml
@@ -58,7 +86,7 @@ stages:
     driver: flux
     url: http://goodreads-stg.stages.svc.cluster.local
     rollback: true
-    verify: e2e-suite
+    verify: {suite: e2e}
     config:
       repo: misarescu/Goodreads-CD
       path: apps/goodreads/staging/kustomization.yaml
@@ -112,3 +140,18 @@ stages:
       - {name: test-pool}
       - {name: percentage, percentage: 25}
       - {name: full}
+# Verify runs (Frankie D217): an agent drives staging in a browser through the
+# journeys of the feature map in .factory/verify/, as a person would, and files
+# each problem it finds as a bug issue labelled verify-found, with screenshots.
+# A problem it finds again is a comment on the open issue, not a second one. A
+# Verify run never rolls back or blocks a merge. Staging runs nightly at 03:00
+# UTC and on demand from the Verify page, each run capped at 3 USD. It signs in
+# with the verify credentials of the project's settings (GOODREADS_USER). The
+# feature map is not yet maintained on a schedule.
+verify:
+  maintain: {schedule: ""}
+  targets:
+    - name: staging
+      stage: staging
+      schedule: "0 3 * * *"
+      budgetUSD: 3
