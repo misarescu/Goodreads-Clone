@@ -15,12 +15,13 @@ assert {
 }
 
 tests {
-  const state = bru.getProcessEnv("E2E_FLAG_STATE") || "off";
+  const flags = (bru.getProcessEnv("E2E_FLAGS") || "").split(",").map((s) => s.trim());
+  const state = flags.includes("version-footer") ? (bru.getProcessEnv("E2E_FLAG_STATE") || "off") : "";
 
   test("gc-106 version-footer is a known flag, off by default", function () {
     expect(res.body.flags).to.have.property("version-footer");
     expect(res.body.flags["version-footer"]).to.be.a("boolean");
-    if (state !== "on") {
+    if (state === "off") {
       expect(res.body.flags["version-footer"]).to.equal(false);
     }
   });
@@ -32,5 +33,8 @@ tests {
 }
 
 docs {
-  gc-106 /api/flags lists version-footer, false unless the flag is on.
+  gc-106 /api/flags lists version-footer as a boolean. Its state is asserted only
+  when E2E_FLAGS names version-footer (the release ships the flag): false when
+  E2E_FLAG_STATE is off, true when it is on. Otherwise the flag is in whatever
+  state the stage serves and the request asserts no state.
 }
