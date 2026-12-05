@@ -101,7 +101,6 @@ body:has([data-ui="v2"]) {
   padding: var(--space-2) var(--space-3); background: var(--surface); border-bottom: 1px solid var(--border);
 }
 [data-ui="v2"] .brand { font-weight: 700; font-size: var(--font-lg); color: var(--accent); }
-[data-ui="v2"] .search { flex: 1; max-width: 480px; }
 [data-ui="v2"] .user-picker { margin-left: auto; width: 9rem; }
 [data-ui="v2"] .nav {
   grid-area: nav; display: flex; flex-direction: column; gap: var(--space-1);
@@ -185,7 +184,6 @@ body:has([data-ui="v2"]) {
 @media (max-width: 720px) {
   [data-ui="v2"] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main"; padding-bottom: 4rem; }
   [data-ui="v2"] .topbar { flex-wrap: wrap; gap: var(--space-2); }
-  [data-ui="v2"] .search { order: 3; flex-basis: 100%; max-width: none; }
   [data-ui="v2"] .nav {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; flex-direction: row;
     overflow-x: auto; padding: var(--space-1); border-right: 0; border-top: 1px solid var(--border);

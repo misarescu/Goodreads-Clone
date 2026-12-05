@@ -72,7 +72,7 @@ describe('app shell', () => {
     const { container } = renderNew()
     expect(container.querySelector('[data-ui="v2"]')).toBeTruthy()
     expect(await screen.findByText('Goodreads')).toBeTruthy()
-    expect(screen.getByLabelText('Search books')).toBeTruthy()
+    expect(screen.queryByLabelText('Search books')).toBeNull()
     expect((await screen.findByLabelText('User')).value).toBe('1')
     const names = within(screen.getByRole('navigation', { name: 'Main' }))
       .getAllByRole('button').map((b) => b.textContent)
@@ -188,12 +188,5 @@ describe('new UI pages', () => {
     fireEvent.change(screen.getByLabelText('Author'), { target: { value: 'Austen' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add book' }))
     expect(await screen.findByText('Added Emma')).toBeTruthy()
-  })
-
-  it('Search results open from the top bar box', async () => {
-    renderNew()
-    fireEvent.change(await screen.findByLabelText('Search books'), { target: { value: 'dune' } })
-    expect(await screen.findByRole('heading', { name: 'Search results for “dune”' })).toBeTruthy()
-    expect(await screen.findByText('1 result')).toBeTruthy()
   })
 })
