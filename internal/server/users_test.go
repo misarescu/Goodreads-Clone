@@ -169,18 +169,29 @@ func TestHandleGetUserMonthlyStats_Errors(t *testing.T) {
 	}
 }
 
-// With the login flag on, POST /api/users must keep accepting the legacy
-// {email, username, password_hash} body that the API suites use for setup.
-func TestHandleCreateUser_LegacyBodyWithLoginFlagOn(t *testing.T) {
+// With the login flag on, POST /api/users takes {email, username, password} and
+// rejects a client-supplied password_hash.
+func TestHandleCreateUser_PasswordBodyWithLoginFlagOn(t *testing.T) {
 	setLoginFlag(t, true)
 	s, users, sessions := newAuthServer(t)
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	sessions.EXPECT().GetUser(mock.Anything, business.HashToken("tok")).Return(&db.User{ID: 9}, nil)
-	users.EXPECT().Create(mock.Anything, "a@b.c", "u", "x").
+	users.EXPECT().Create(mock.Anything, "a@b.c", "u", mock.Anything).
 		Return(&db.User{ID: 1, Username: "u", Email: "a@b.c", CreatedAt: now, UpdatedAt: now}, nil)
 
-	rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"u","password_hash":"x"}`, "tok")
+	rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"u","password":"password-1234"}`, "tok")
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+}
+
+func TestHandleCreateUser_PasswordHashRejectedWithLoginFlagOn(t *testing.T) {
+	setLoginFlag(t, true)
+	s, _, sessions := newAuthServer(t)
+	sessions.EXPECT().GetUser(mock.Anything, business.HashToken("tok")).Return(&db.User{ID: 9}, nil)
+
+	rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"u","password_hash":"x"}`, "tok")
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
 	}
 }
