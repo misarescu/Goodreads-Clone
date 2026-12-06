@@ -41,12 +41,20 @@ func (r *challengeRepository) CountFinishedInYear(ctx context.Context, userID, y
 	return n, nil
 }
 
-func (r *challengeRepository) ListByUser(ctx context.Context, userID int64) ([]db.ReadingChallenge, error) {
-	rows, err := r.queries.ListReadingChallengesByUser(ctx, userID)
+func (r *challengeRepository) ListByUser(
+	ctx context.Context, userID, limit, offset int64,
+) ([]db.ReadingChallenge, int64, error) {
+	total, err := r.queries.CountReadingChallengesByUser(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("list reading challenges query failed: %w", err)
+		return nil, 0, fmt.Errorf("count reading challenges query failed: %w", err)
 	}
-	return rows, nil
+	rows, err := r.queries.ListReadingChallengesByUser(ctx, db.ListReadingChallengesByUserParams{
+		UserID: userID, Limit: limit, Offset: offset,
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("list reading challenges query failed: %w", err)
+	}
+	return rows, total, nil
 }
 
 // Delete removes a challenge; it returns an error wrapping sql.ErrNoRows when none existed.

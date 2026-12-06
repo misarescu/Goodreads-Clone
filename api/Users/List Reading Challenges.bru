@@ -5,19 +5,25 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/api/users/{{userId}}/challenges
+  url: {{baseUrl}}/api/users/{{userId}}/challenges?limit=5&offset=0
   body: none
   auth: none
 }
 
 assert {
   res.status: eq 200
+  res.body.total: gte 1
+  res.body.limit: eq 5
+  res.body.offset: eq 0
 }
 
 tests {
   test("lists the challenge that was set", function () {
-    expect(res.body).to.be.an("array");
-    const c = res.body.find((x) => x.year === 2026);
+    expect(res.body.challenges).to.be.an("array");
+    expect(res.body.total).to.be.at.least(1);
+    expect(res.body.limit).to.equal(5);
+    expect(res.body.offset).to.equal(0);
+    const c = res.body.challenges.find((x) => x.year === 2026);
     expect(c).to.be.an("object");
     expect(c.goal).to.equal(24);
     expect(c).to.include.keys("finished", "expected_by_now", "ahead_by");
@@ -25,8 +31,9 @@ tests {
 }
 
 docs {
-  Lists all of the user's reading challenges, newest year first.
-  Response: 200 [{"year", "goal", "finished", "expected_by_now", "ahead_by"}]
-  (same fields as GET /api/users/{id}/challenges/{year}); [] when the user has
-  no challenges. 400 invalid user ID, 404 unknown user.
+  Lists one page of the user's reading challenges, newest year first.
+  Query: limit (default 20, max 100), offset (default 0).
+  Response: 200 {"challenges": [{"year", "goal", "finished", "expected_by_now", "ahead_by"}],
+  "total", "limit", "offset"}; challenges is [] when the user has none or
+  offset is past the end. 400 invalid user ID, 404 unknown user.
 }

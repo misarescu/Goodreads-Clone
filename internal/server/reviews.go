@@ -3,7 +3,6 @@ package server
 import (
 	"errors"
 	"net/http"
-	"strconv"
 
 	"goodreads-clone.com/internal/business"
 )
@@ -56,13 +55,10 @@ func (s *Server) handleListReviews(w http.ResponseWriter, r *http.Request) {
 	if v := r.URL.Query().Get("sort"); v != "" {
 		sort = v
 	}
-	var minRating int64
-	if v := r.URL.Query().Get("min_rating"); v != "" {
-		minRating, err = strconv.ParseInt(v, 10, 64)
-		if err != nil || minRating < business.MinRating || minRating > business.MaxRating {
-			writeError(w, http.StatusBadRequest, business.ErrInvalidMinRating.Error())
-			return
-		}
+	minRating, err := optionalIntQuery(r, "min_rating", 0, business.MinRating, business.MaxRating, false)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, business.ErrInvalidMinRating.Error())
+		return
 	}
 	reviews, err := s.business.ListReviews(r.Context(), bookID, minRating, sort, limit, offset)
 	if err != nil {

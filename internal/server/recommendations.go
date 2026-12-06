@@ -2,7 +2,6 @@ package server
 
 import (
 	"net/http"
-	"strconv"
 
 	"goodreads-clone.com/internal/business"
 )
@@ -14,14 +13,12 @@ func (s *Server) handleGetRecommendations(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	limit := int64(business.DefaultRecommendationLimit)
-	if l := r.URL.Query().Get("limit"); l != "" {
-		limit, err = strconv.ParseInt(l, 10, 64)
-		if err != nil || limit < 1 {
-			writeError(w, http.StatusBadRequest, "invalid limit")
-			return
-		}
-		limit = min(limit, business.MaxRecommendationLimit)
+	limit, err := optionalIntQuery(
+		r, "limit", business.DefaultRecommendationLimit, 1, business.MaxRecommendationLimit, true,
+	)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid limit")
+		return
 	}
 
 	recs, err := s.business.GetRecommendations(r.Context(), userID, limit)
