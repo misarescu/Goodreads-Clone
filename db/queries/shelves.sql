@@ -10,7 +10,12 @@ SELECT * FROM shelves WHERE id = ?;
 SELECT * FROM shelves WHERE user_id = ? AND name = ?;
 
 -- name: ListShelvesByUser :many
-SELECT * FROM shelves WHERE user_id = ? ORDER BY is_default DESC, name;
+SELECT * FROM shelves WHERE user_id = sqlc.arg('user_id')
+ORDER BY is_default DESC, name, id
+LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
+
+-- name: CountShelvesByUser :one
+SELECT COUNT(*) FROM shelves WHERE user_id = ?;
 
 -- name: UpdateShelf :one
 UPDATE shelves SET name = ?

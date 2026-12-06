@@ -60,13 +60,16 @@ func (b *Business) GetShelfByUserAndName(ctx context.Context, userID int64, name
 	return shelf, nil
 }
 
-// ListShelvesByUser retrieves all shelves for a user.
-func (b *Business) ListShelvesByUser(ctx context.Context, userID int64) ([]db.Shelf, error) {
-	shelves, err := b.Storage.Shelves.ListByUser(ctx, userID)
+// ListShelvesByUser retrieves one page of a user's shelves and the total number of shelves.
+func (b *Business) ListShelvesByUser(ctx context.Context, userID, limit, offset int64) ([]db.Shelf, int64, error) {
+	shelves, total, err := b.Storage.Shelves.ListByUser(ctx, userID, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list shelves by user: %w", err)
+		return nil, 0, fmt.Errorf("failed to list shelves by user: %w", err)
 	}
-	return shelves, nil
+	if shelves == nil {
+		shelves = []db.Shelf{}
+	}
+	return shelves, total, nil
 }
 
 // UpdateShelf updates a custom shelf's name. Cannot update default shelves.

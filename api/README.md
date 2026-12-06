@@ -74,7 +74,7 @@ Requests that predate this convention need no tag.
 ### Shelves
 - `POST /api/shelves` - Create a custom shelf
 - `GET /api/shelves/{id}` - Get shelf by ID
-- `GET /api/users/{userID}/shelves` - List all shelves for a user
+- `GET /api/users/{userID}/shelves` - List a page of shelves for a user (`limit`, `offset`; returns `shelves`, `total`, `limit`, `offset`)
 - `GET /api/users/{userID}/shelves?name={name}` - Get specific shelf by name
 - `PUT /api/shelves/{id}` - Update shelf name (custom shelves only)
 - `DELETE /api/shelves/{id}` - Delete shelf (custom shelves only)

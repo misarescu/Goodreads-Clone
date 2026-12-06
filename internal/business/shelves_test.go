@@ -298,8 +298,8 @@ func TestBusiness_ListShelvesByUser(t *testing.T) {
 
 	mockShelfRepo := mocks.NewMockShelfRepository(t)
 	mockShelfRepo.EXPECT().
-		ListByUser(ctx, userID).
-		Return(expectedShelves, nil).
+		ListByUser(ctx, userID, int64(10), int64(5)).
+		Return(expectedShelves, int64(7), nil).
 		Once()
 
 	b := &business.Business{
@@ -308,9 +308,10 @@ func TestBusiness_ListShelvesByUser(t *testing.T) {
 		},
 	}
 
-	shelves, err := b.ListShelvesByUser(ctx, userID)
+	shelves, total, err := b.ListShelvesByUser(ctx, userID, 10, 5)
 
 	require.NoError(t, err)
+	assert.EqualValues(t, 7, total)
 	assert.Len(t, shelves, 2)
 	assert.Equal(t, expectedShelves, shelves)
 }
@@ -513,4 +514,23 @@ func TestBusiness_ListShelvesForExport(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, want, got)
 	})
+}
+
+func TestBusiness_ListShelvesByUser_EmptyAndError(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	repo := mocks.NewMockShelfRepository(t)
+	repo.EXPECT().ListByUser(ctx, int64(1), int64(20), int64(100)).Return(nil, int64(3), nil).Once()
+	repo.EXPECT().ListByUser(ctx, int64(2), int64(20), int64(0)).Return(nil, int64(0), errors.New("boom")).Once()
+	b := &business.Business{Storage: &storage.Storage{Shelves: repo}}
+
+	shelves, total, err := b.ListShelvesByUser(ctx, 1, 20, 100)
+	require.NoError(t, err)
+	assert.NotNil(t, shelves)
+	assert.Empty(t, shelves)
+	assert.EqualValues(t, 3, total)
+
+	_, _, err = b.ListShelvesByUser(ctx, 2, 20, 0)
+	require.Error(t, err)
 }

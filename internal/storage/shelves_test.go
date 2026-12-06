@@ -150,9 +150,13 @@ func TestShelfRepository_ListByUser(t *testing.T) {
 	createTestShelf(t, s, user2.ID, "Other User Shelf", false)
 
 	t.Run("user1 shelves", func(t *testing.T) {
-		shelves, err := s.Shelves.ListByUser(ctx, user1.ID)
+		shelves, total, err := s.Shelves.ListByUser(ctx, user1.ID, 20, 0)
 		require.NoError(t, err)
 		assert.Len(t, shelves, 3)
+		assert.EqualValues(t, 3, total)
+		// defaults first, then by name
+		assert.Equal(t, "Shelf 3", shelves[0].Name)
+		assert.Equal(t, "Shelf 1", shelves[1].Name)
 
 		// Verify all shelves belong to user1
 		for _, shelf := range shelves {
@@ -161,17 +165,34 @@ func TestShelfRepository_ListByUser(t *testing.T) {
 	})
 
 	t.Run("user2 shelves", func(t *testing.T) {
-		shelves, err := s.Shelves.ListByUser(ctx, user2.ID)
+		shelves, total, err := s.Shelves.ListByUser(ctx, user2.ID, 20, 0)
 		require.NoError(t, err)
+		assert.EqualValues(t, 1, total)
 		assert.Len(t, shelves, 1)
 		assert.Equal(t, "Other User Shelf", shelves[0].Name)
 	})
 
 	t.Run("user with no shelves", func(t *testing.T) {
 		user3 := createTestUser(t, s, "user3@example.com", "user3")
-		shelves, err := s.Shelves.ListByUser(ctx, user3.ID)
+		shelves, total, err := s.Shelves.ListByUser(ctx, user3.ID, 20, 0)
 		require.NoError(t, err)
 		assert.Empty(t, shelves)
+		assert.EqualValues(t, 0, total)
+	})
+
+	t.Run("custom limit and offset", func(t *testing.T) {
+		shelves, total, err := s.Shelves.ListByUser(ctx, user1.ID, 1, 1)
+		require.NoError(t, err)
+		require.Len(t, shelves, 1)
+		assert.Equal(t, "Shelf 1", shelves[0].Name)
+		assert.EqualValues(t, 3, total)
+	})
+
+	t.Run("offset past the end", func(t *testing.T) {
+		shelves, total, err := s.Shelves.ListByUser(ctx, user1.ID, 20, 50)
+		require.NoError(t, err)
+		assert.Empty(t, shelves)
+		assert.EqualValues(t, 3, total)
 	})
 }
 
