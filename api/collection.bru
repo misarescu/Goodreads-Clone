@@ -5,6 +5,29 @@ script:pre-request {
   if (!bru.getVar("runId")) {
     bru.setVar("runId", Date.now().toString(36));
   }
+
+  // The API needs a bearer token while the `login` flag is on. Register a user
+  // once per run and send its token on every request. While the flag is off
+  // register answers 404: no token is saved and no header is sent.
+  if (bru.getVar("authToken") === undefined) {
+    bru.setVar("authToken", "");
+    try {
+      const res = await bru.sendRequest({
+        method: "POST",
+        url: bru.interpolate("{{baseUrl}}/api/auth/register"),
+        headers: { "Content-Type": "application/json" },
+        data: { username: "e2e-" + bru.getVar("runId"), password: "e2e-password-1" }
+      });
+      if (res && res.status === 201 && res.data && res.data.token) {
+        bru.setVar("authToken", res.data.token);
+      }
+    } catch (e) {
+      // 404 while the login flag is off: run without a token.
+    }
+  }
+  if (bru.getVar("authToken")) {
+    req.setHeader("Authorization", "Bearer " + bru.getVar("authToken"));
+  }
 }
 
 docs {

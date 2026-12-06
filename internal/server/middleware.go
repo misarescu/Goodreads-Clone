@@ -4,11 +4,52 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
+	"log"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
+
+	"goodreads-clone.com/internal/business"
 )
+
+// isPublicAPI reports whether an /api/ request needs no token.
+func isPublicAPI(r *http.Request) bool {
+	switch r.URL.Path {
+	case "/api/health", "/api/ready", "/api/version", "/api/flags":
+		return true
+	case "/api/auth/register", "/api/auth/login":
+		return r.Method == http.MethodPost
+	}
+	return false
+}
+
+// authMiddleware answers 401 to /api/ requests without a valid, unexpired
+// bearer token and puts the user in the request context. Health, readiness,
+// version, flags, OFREP, register, login and the static frontend stay public.
+// It does nothing while the login flag is off.
+func (s *Server) authMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/api/") || isPublicAPI(r) || !loginEnabled(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		user, token, err := s.authenticate(r)
+		if err != nil {
+			if errors.Is(err, business.ErrUnauthenticated) {
+				writeUnauthorized(w)
+				return
+			}
+			log.Printf("Authentication error: %v", err)
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		ctx := context.WithValue(r.Context(), authCtxKey{}, authInfo{user: user, token: token})
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
+}
 
 const requestIDHeader = "X-Request-ID"
 

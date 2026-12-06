@@ -164,3 +164,7 @@ This directory contains Bruno collection files for testing all API endpoints.
 Configure the server with these environment variables:
 - `DATABASE_PATH` - Path to SQLite database (default: `goodreads.db`)
 - `SERVER_ADDR` - Server address (default: `:8080`)
+
+## Authentication
+
+With the `login` flag on, every `/api/**` request except `/api/health`, `/api/ready`, `/api/version`, `/api/flags`, `POST /api/auth/register` and `POST /api/auth/login` (and `/ofrep/v1/`, the static frontend) needs `Authorization: Bearer <token>` and gets `401 {"Error":"unauthorized"}` with `WWW-Authenticate: Bearer` otherwise. With the flag off nothing changes. `collection.bru` registers a user once per run and sends its token on every request.

@@ -35,7 +35,7 @@ func New(b *business.Business) (*Server, error) {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mux.ServeHTTP(w, r)
+	s.authMiddleware(s.mux).ServeHTTP(w, r)
 }
 
 // Handler returns the HTTP handler with middleware applied.
