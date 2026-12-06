@@ -138,3 +138,53 @@ describe('register page', () => {
     expect(localStorage.getItem('gr_token')).toBe('reg')
   })
 })
+
+describe('settings tab', () => {
+  const openSettings = async (extra = {}) => {
+    localStorage.setItem('gr_token', 'tok')
+    setup({ extra: { 'GET /api/users/5/shelves': () => json({ shelves: [], total: 0 }), ...extra } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Settings' }))
+    await screen.findByRole('heading', { name: 'Settings' })
+  }
+
+  it('is hidden when signed out or the flag is off', async () => {
+    setup({ login: false })
+    await screen.findByLabelText('User')
+    expect(screen.queryByRole('button', { name: 'Settings' })).toBeNull()
+  })
+
+  it('shows the username and validates the form', async () => {
+    await openSettings()
+    expect(screen.getByText('alice')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(screen.getByText('Current password is required.')).toBeTruthy()
+    expect(screen.getByText('New password is required.')).toBeTruthy()
+    type('Current password', 'old')
+    type('New password', 'newpass12')
+    type('Confirm new password', 'different')
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(screen.getByText('Passwords do not match.')).toBeTruthy()
+    expect(fetch.mock.calls.some(([u]) => u === '/api/auth/password')).toBe(false)
+  })
+
+  it('shows the API error, then success and clears the fields', async () => {
+    let ok = false
+    await openSettings({
+      'POST /api/auth/password': () => (ok ? json(null, 204) : json({ Error: 'wrong password' }, 403)),
+    })
+    type('Current password', 'old')
+    type('New password', 'newpass12')
+    type('Confirm new password', 'newpass12')
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(await screen.findByText('wrong password')).toBeTruthy()
+    ok = true
+    fireEvent.click(screen.getByRole('button', { name: 'Change password' }))
+    expect(await screen.findByText('Password changed.')).toBeTruthy()
+    expect(screen.getByLabelText('Current password').value).toBe('')
+    expect(screen.getByLabelText('New password').value).toBe('')
+    expect(screen.getByLabelText('Confirm new password').value).toBe('')
+    const call = fetch.mock.calls.filter(([u]) => u === '/api/auth/password').pop()
+    expect(JSON.parse(call[1].body)).toEqual({ current_password: 'old', new_password: 'newpass12' })
+    expect(call[1].headers.Authorization).toBe('Bearer tok')
+  })
+})
