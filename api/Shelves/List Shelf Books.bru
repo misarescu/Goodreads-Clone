@@ -1,7 +1,7 @@
 meta {
   name: List Shelf Books
   type: http
-  seq: 14
+  seq: 15
 }
 
 get {
@@ -16,10 +16,11 @@ assert {
 
 tests {
   test("lists the added book", function () {
-    expect(res.body).to.be.an("array").with.lengthOf(1);
-    expect(res.body[0].book_id).to.equal(bru.getVar("bookId"));
-    expect(res.body[0].shelf_id).to.equal(bru.getVar("shelfId"));
-    expect(res.body[0]).to.include.keys("pages_read", "progress_percent", "finished_at", "title", "author");
+    expect(res.body.books).to.be.an("array").with.lengthOf(1);
+    expect(res.body.total).to.equal(1);
+    expect(res.body.books[0].book_id).to.equal(bru.getVar("bookId"));
+    expect(res.body.books[0].shelf_id).to.equal(bru.getVar("shelfId"));
+    expect(res.body.books[0]).to.include.keys("pages_read", "progress_percent", "finished_at", "title", "author");
   });
 }
 
@@ -28,6 +29,6 @@ docs {
   (pages_read, progress_percent, finished_at) and book details.
   finished_at is an RFC3339 timestamp string, or null if not finished.
 
-  Response: 200 OK, a JSON array
+  Response: 200 OK, {"books": [...], "total", "limit", "offset"} (default limit 20, max 100)
   400 invalid shelf ID, 404 unknown shelf
 }

@@ -1,0 +1,35 @@
+meta {
+  name: List User Shelves Paginated
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/users/{{userId}}/shelves?limit=1&offset=1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("returns the requested page with total, limit and offset", function () {
+    expect(res.body.shelves).to.have.length(1);
+    expect(res.body.shelves[0].user_id).to.equal(bru.getVar("userId"));
+    expect(res.body.total).to.be.at.least(2);
+    expect(res.body.limit).to.equal(1);
+    expect(res.body.offset).to.equal(1);
+  });
+}
+
+docs {
+  Lists a page of the user's shelves, default shelves first then by name.
+  `limit` (default 20, max 100) and `offset` work as in other lists.
+
+  Response: 200 OK
+  ```json
+  {"shelves": [{"id": 2, "user_id": 1, "name": "Finished", "is_default": true}], "total": 5, "limit": 1, "offset": 1}
+  ```
+}

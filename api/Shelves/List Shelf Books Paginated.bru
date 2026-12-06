@@ -1,0 +1,32 @@
+meta {
+  name: List Shelf Books Paginated
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/api/shelves/{{shelfId}}/books?limit=1&offset=0
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.total: eq 1
+  res.body.limit: eq 1
+  res.body.offset: eq 0
+}
+
+tests {
+  test("returns the first page of the shelf's books", function () {
+    expect(res.body.books).to.be.an("array").with.lengthOf(1);
+    expect(res.body.books[0].book_id).to.equal(bru.getVar("bookId"));
+  });
+}
+
+docs {
+  Lists a shelf's books with limit and offset. Defaults are limit 20 and
+  offset 0; limit is capped at 100.
+
+  Response: 200 OK, {"books": [...], "total": <all books on the shelf>, "limit": <n>, "offset": <n>}
+}

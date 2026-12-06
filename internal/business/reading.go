@@ -50,13 +50,15 @@ func (b *Business) RemoveBookFromShelf(ctx context.Context, shelfID, bookID int6
 	return nil
 }
 
-// ListBooksOnShelf lists all books on a specific shelf with their details.
-func (b *Business) ListBooksOnShelf(ctx context.Context, shelfID int64) ([]db.ListBooksOnShelfRow, error) {
-	books, err := b.Storage.ShelfBooks.ListBooksOnShelf(ctx, shelfID)
+// ListBooksOnShelf lists one page of the books on a shelf with their details, and the shelf's total.
+func (b *Business) ListBooksOnShelf(
+	ctx context.Context, shelfID, limit, offset int64,
+) ([]db.ListBooksOnShelfRow, int64, error) {
+	books, total, err := b.Storage.ShelfBooks.ListBooksOnShelf(ctx, shelfID, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list books on shelf: %w", err)
+		return nil, 0, fmt.Errorf("failed to list books on shelf: %w", err)
 	}
-	return books, nil
+	return books, total, nil
 }
 
 // GetUserBookShelves returns all shelves that contain a specific book for a user.

@@ -9,6 +9,17 @@ import (
 	"context"
 )
 
+const countShelvesByUser = `-- name: CountShelvesByUser :one
+SELECT COUNT(*) FROM shelves WHERE user_id = ?
+`
+
+func (q *Queries) CountShelvesByUser(ctx context.Context, userID int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countShelvesByUser, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createShelf = `-- name: CreateShelf :one
 INSERT INTO shelves (user_id, name, is_default)
 VALUES (?, ?, ?)
@@ -116,11 +127,19 @@ func (q *Queries) GetShelfByUserAndName(ctx context.Context, arg GetShelfByUserA
 }
 
 const listShelvesByUser = `-- name: ListShelvesByUser :many
-SELECT id, user_id, name, is_default, created_at FROM shelves WHERE user_id = ? ORDER BY is_default DESC, name
+SELECT id, user_id, name, is_default, created_at FROM shelves WHERE user_id = ?1
+ORDER BY is_default DESC, name, id
+LIMIT ?3 OFFSET ?2
 `
 
-func (q *Queries) ListShelvesByUser(ctx context.Context, userID int64) ([]Shelf, error) {
-	rows, err := q.db.QueryContext(ctx, listShelvesByUser, userID)
+type ListShelvesByUserParams struct {
+	UserID int64 `json:"user_id"`
+	Offset int64 `json:"offset"`
+	Limit  int64 `json:"limit"`
+}
+
+func (q *Queries) ListShelvesByUser(ctx context.Context, arg ListShelvesByUserParams) ([]Shelf, error) {
+	rows, err := q.db.QueryContext(ctx, listShelvesByUser, arg.UserID, arg.Offset, arg.Limit)
 	if err != nil {
 		return nil, err
 	}

@@ -189,7 +189,7 @@ func TestShelfBookRepository_ListBooksOnShelf(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("list all books on shelf", func(t *testing.T) {
-		books, err := s.ShelfBooks.ListBooksOnShelf(ctx, shelf.ID)
+		books, _, err := s.ShelfBooks.ListBooksOnShelf(ctx, shelf.ID, 20, 0)
 		require.NoError(t, err)
 		assert.Len(t, books, 3)
 
@@ -210,13 +210,13 @@ func TestShelfBookRepository_ListBooksOnShelf(t *testing.T) {
 
 	t.Run("empty shelf", func(t *testing.T) {
 		emptyShelf := createTestShelf(t, s, user.ID, "Empty Shelf", false)
-		books, err := s.ShelfBooks.ListBooksOnShelf(ctx, emptyShelf.ID)
+		books, _, err := s.ShelfBooks.ListBooksOnShelf(ctx, emptyShelf.ID, 20, 0)
 		require.NoError(t, err)
 		assert.Empty(t, books)
 	})
 
 	t.Run("verify progress tracking", func(t *testing.T) {
-		books, err := s.ShelfBooks.ListBooksOnShelf(ctx, shelf.ID)
+		books, _, err := s.ShelfBooks.ListBooksOnShelf(ctx, shelf.ID, 20, 0)
 		require.NoError(t, err)
 
 		// Find book2 which has progress
@@ -569,4 +569,49 @@ func TestShelfBookRepository_ListMonthlyFinished(t *testing.T) {
 	got, err = s.ShelfBooks.ListMonthlyFinished(ctx, user.ID, 2024)
 	require.NoError(t, err)
 	assert.Empty(t, got)
+}
+
+func TestShelfBookRepository_ListBooksOnShelf_Pagination(t *testing.T) {
+	t.Parallel()
+	s := newTestStorage(t)
+	ctx := context.Background()
+
+	user := createTestUser(t, s, "page@example.com", "pager")
+	shelf := createTestShelf(t, s, user.ID, "Paged", false)
+	other := createTestShelf(t, s, user.ID, "Other", false)
+	for _, title := range []string{"A", "B", "C", "D", "E"} {
+		book := createTestBook(t, s, title, "Author")
+		_, err := s.ShelfBooks.Add(ctx, shelf.ID, book.ID, 0, 0)
+		require.NoError(t, err)
+	}
+	extra := createTestBook(t, s, "Elsewhere", "Author")
+	_, err := s.ShelfBooks.Add(ctx, other.ID, extra.ID, 0, 0)
+	require.NoError(t, err)
+
+	all, total, err := s.ShelfBooks.ListBooksOnShelf(ctx, shelf.ID, 100, 0)
+	require.NoError(t, err)
+	assert.Equal(t, int64(5), total)
+	require.Len(t, all, 5)
+
+	tests := []struct {
+		name          string
+		limit, offset int64
+		want          []db.ListBooksOnShelfRow
+	}{
+		{"first page", 2, 0, all[0:2]},
+		{"custom offset", 2, 2, all[2:4]},
+		{"last partial page", 2, 4, all[4:5]},
+		{"offset past the end", 2, 10, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, total, err := s.ShelfBooks.ListBooksOnShelf(ctx, shelf.ID, tt.limit, tt.offset)
+			require.NoError(t, err)
+			assert.Equal(t, int64(5), total, "total ignores limit and offset")
+			assert.Len(t, got, len(tt.want))
+			for i := range tt.want {
+				assert.Equal(t, tt.want[i].ID, got[i].ID)
+			}
+		})
+	}
 }

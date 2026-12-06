@@ -24,12 +24,12 @@ function route(overrides = {}) {
       if (key.startsWith(pattern)) return fn(url, opts)
     }
     if (url === '/api/users') return json([{ id: 1, username: 'alice', email: 'a@x.io' }])
-    if (url === '/api/users/1/shelves') return json(shelves)
-    if (url === '/api/shelves/1/books') {
-      return json([{ id: 11, book_id: 7, title: 'Dune', author: 'Frank Herbert', progress_percent: 40,
-        pages_read: 160, page_count: { Int64: 400, Valid: true }, finished_at: null }])
+    if (url.startsWith('/api/users/1/shelves?')) return json({ shelves, total: shelves.length, limit: 100, offset: 0 })
+    if (url.startsWith('/api/shelves/1/books?')) {
+      return json({ books: [{ id: 11, book_id: 7, title: 'Dune', author: 'Frank Herbert', progress_percent: 40,
+        pages_read: 160, page_count: { Int64: 400, Valid: true }, finished_at: null }], total: 1, limit: 100, offset: 0 })
     }
-    if (url === '/api/shelves/2/books') return json([])
+    if (url.startsWith('/api/shelves/2/books?')) return json({ books: [], total: 0, limit: 100, offset: 0 })
     if (url === '/api/books/7') return json(book)
     if (url === '/api/books/7/ratings') return json({ stars: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 } })
     if (url.startsWith('/api/books/7/similar')) {
@@ -90,7 +90,7 @@ describe('new UI pages', () => {
 
   it('Home shows empty states', async () => {
     route({
-      'GET /api/users/1/shelves': () => json([]),
+      'GET /api/users/1/shelves': () => json({ shelves: [], total: 0, limit: 100, offset: 0 }),
       [`GET /api/users/1/challenges/${year}`]: () => json({}, 404),
       'GET /api/users/1/recommendations': () => json([]),
     })
@@ -195,5 +195,21 @@ describe('new UI pages', () => {
     fireEvent.change(await screen.findByLabelText('Search books'), { target: { value: 'dune' } })
     expect(await screen.findByRole('heading', { name: 'Search results for “dune”' })).toBeTruthy()
     expect(await screen.findByText('1 result')).toBeTruthy()
+  })
+})
+
+describe('fetchUserShelves', () => {
+  it('follows total across pages', async () => {
+    const { fetchUserShelves } = await import('../api.js')
+    const all = Array.from({ length: 130 }, (_, i) => ({ id: i + 1, name: `S${i}` }))
+    fetch.mockImplementation((url) => {
+      const q = new URL(url, 'http://x').searchParams
+      const offset = Number(q.get('offset'))
+      const limit = Number(q.get('limit'))
+      return json({ shelves: all.slice(offset, offset + limit), total: all.length, limit, offset })
+    })
+    const got = await fetchUserShelves(1)
+    expect(got).toHaveLength(130)
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 })

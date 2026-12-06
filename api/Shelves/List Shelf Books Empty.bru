@@ -1,7 +1,7 @@
 meta {
   name: List Shelf Books After Remove
   type: http
-  seq: 21
+  seq: 22
 }
 
 get {
@@ -16,12 +16,13 @@ assert {
 
 tests {
   test("the shelf is empty", function () {
-    expect(res.body).to.be.an("array").with.lengthOf(0);
+    expect(res.body.books).to.be.an("array").with.lengthOf(0);
+    expect(res.body.total).to.equal(0);
   });
 }
 
 docs {
   After Remove Book from Shelf the shelf holds no books.
 
-  Response: 200 OK, []
+  Response: 200 OK, {"books": [], "total": 0, "limit": 20, "offset": 0}
 }

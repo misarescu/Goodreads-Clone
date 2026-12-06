@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { createShelf, shelvesExportUrl } from '../api.js'
 import { Empty, ErrorNote, Field, Loading } from './parts.jsx'
 import { ShelfBooks } from './ShelfBooks.jsx'
-import { useFetch } from './useFetch.js'
+import { useUserShelves } from './useFetch.js'
 
 function NewShelf({ userId, onCreated }) {
   const [name, setName] = useState('')
@@ -33,7 +33,7 @@ function NewShelf({ userId, onCreated }) {
 }
 
 export function ShelvesPage({ userId, onOpen }) {
-  const { status, data, error, reload } = useFetch(`/api/users/${userId}/shelves`)
+  const { status, data, error, reload } = useUserShelves(userId)
   const [pick, setPick] = useState(null)
   if (status !== 'ok' && status !== 'error') return <Loading what="shelves" />
   if (status === 'error') return <ErrorNote>Could not load shelves: {error.message}</ErrorNote>

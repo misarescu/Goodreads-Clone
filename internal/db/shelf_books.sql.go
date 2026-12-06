@@ -45,6 +45,17 @@ func (q *Queries) AddBookToShelf(ctx context.Context, arg AddBookToShelfParams) 
 	return i, err
 }
 
+const countBooksOnShelf = `-- name: CountBooksOnShelf :one
+SELECT COUNT(*) FROM shelf_books WHERE shelf_id = ?
+`
+
+func (q *Queries) CountBooksOnShelf(ctx context.Context, shelfID int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countBooksOnShelf, shelfID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getBookOnShelf = `-- name: GetBookOnShelf :one
 SELECT sb.id, sb.shelf_id, sb.book_id, sb.pages_read, sb.progress_percent, sb.added_at, sb.updated_at, sb.finished_at, b.title, b.author, b.page_count
 FROM shelf_books sb
@@ -190,8 +201,15 @@ SELECT sb.id, sb.shelf_id, sb.book_id, sb.pages_read, sb.progress_percent, sb.ad
 FROM shelf_books sb
 JOIN books b ON sb.book_id = b.id
 WHERE sb.shelf_id = ?
-ORDER BY sb.added_at DESC
+ORDER BY sb.added_at DESC, sb.id DESC
+LIMIT ? OFFSET ?
 `
+
+type ListBooksOnShelfParams struct {
+	ShelfID int64 `json:"shelf_id"`
+	Limit   int64 `json:"limit"`
+	Offset  int64 `json:"offset"`
+}
 
 type ListBooksOnShelfRow struct {
 	ID              int64         `json:"id"`
@@ -207,8 +225,8 @@ type ListBooksOnShelfRow struct {
 	PageCount       sql.NullInt64 `json:"page_count"`
 }
 
-func (q *Queries) ListBooksOnShelf(ctx context.Context, shelfID int64) ([]ListBooksOnShelfRow, error) {
-	rows, err := q.db.QueryContext(ctx, listBooksOnShelf, shelfID)
+func (q *Queries) ListBooksOnShelf(ctx context.Context, arg ListBooksOnShelfParams) ([]ListBooksOnShelfRow, error) {
+	rows, err := q.db.QueryContext(ctx, listBooksOnShelf, arg.ShelfID, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}
