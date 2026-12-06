@@ -10,6 +10,7 @@ import { ReviewsPage } from './Reviews.jsx'
 import { SearchResults } from './SearchResults.jsx'
 import { ShelvesPage } from './ShelvesPage.jsx'
 import { LoginPage } from './LoginPage.jsx'
+import { SettingsPage } from './SettingsPage.jsx'
 import { RegisterPage } from './RegisterPage.jsx'
 import { useAuth } from './useAuth.js'
 import { useUsers } from './useUsers.js'
@@ -63,7 +64,9 @@ function VersionFooter() {
 }
 
 // The app shell for a loaded users state and the selected user's id.
-function Shell({ users, selected, onSelect, onSignOut }) {
+function Shell({ users, selected, onSelect, onSignOut, user }) {
+  const login = useFlag('login')
+  const showSettings = login && !!user
   const versionFooter = useFlag('version-footer')
   // view: { page, bookId?, tag?, q?, from? }; `from` is the view a detail opened from.
   const [view, setView] = useState({ page: 'home' })
@@ -93,6 +96,7 @@ function Shell({ users, selected, onSelect, onSignOut }) {
     else if (view.page === 'challenge') body = <ChallengePage key={selected} userId={selected} />
     else if (view.page === 'discover') body = <Discover key={selected} userId={selected} onOpen={open} onTag={openTag} />
     else if (view.page === 'add') body = <AddBookPage />
+    else if (view.page === 'settings' && showSettings) body = <SettingsPage user={user} />
     else body = <Home key={selected} userId={selected} onOpen={open} />
   }
 
@@ -100,7 +104,7 @@ function Shell({ users, selected, onSelect, onSignOut }) {
     <div data-ui="v2" className="shell">
       <TopBar users={users.list} selected={selected} onSelect={onSelect} onSearch={search} onSignOut={onSignOut} />
       <nav className="nav" aria-label="Main">
-        {NAV.map(([key, label]) => (
+        {(showSettings ? [...NAV, ['settings', 'Settings']] : NAV).map(([key, label]) => (
           <button
             key={key} type="button" aria-current={navPage === key ? 'page' : undefined}
             onClick={() => go(key)}
@@ -134,7 +138,7 @@ function AuthedApp() {
       </div>
     )
   }
-  return <Shell users={{ status: 'ok', list: [user] }} selected={String(user.id)} onSelect={() => {}} onSignOut={signOut} />
+  return <Shell users={{ status: 'ok', list: [user] }} selected={String(user.id)} onSelect={() => {}} onSignOut={signOut} user={user} />
 }
 
 function PickerApp() {
