@@ -1,7 +1,9 @@
 package server
 
 import (
+	"encoding/json"
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -110,7 +112,8 @@ func TestChallengeList(t *testing.T) {
 	s.business.Now = func() time.Time { return time.Date(2026, 7, 2, 12, 0, 0, 0, time.UTC) }
 
 	rec := doRequest(s, http.MethodGet, "/api/users/1/challenges", "")
-	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `[]` {
+	wantEmpty := `{"challenges":[],"total":0,"limit":20,"offset":0}`
+	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != wantEmpty {
 		t.Fatalf("empty: status = %d, body = %s", rec.Code, rec.Body)
 	}
 
@@ -124,9 +127,10 @@ func TestChallengeList(t *testing.T) {
 	doRequest(s, http.MethodPut, "/api/users/1/challenges/2026", `{"goal":25}`)
 
 	rec = doRequest(s, http.MethodGet, "/api/users/1/challenges", "")
-	want := `[{"year":2027,"goal":10,"finished":0,"expected_by_now":0,"ahead_by":0},` +
+	want := `{"challenges":[{"year":2027,"goal":10,"finished":0,"expected_by_now":0,"ahead_by":0},` +
 		`{"year":2026,"goal":25,"finished":0,"expected_by_now":12,"ahead_by":-12},` +
-		`{"year":2025,"goal":10,"finished":1,"expected_by_now":10,"ahead_by":-9}]`
+		`{"year":2025,"goal":10,"finished":1,"expected_by_now":10,"ahead_by":-9}],` +
+		`"total":3,"limit":20,"offset":0}`
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != want {
 		t.Errorf("status = %d, body = %s, want %s", rec.Code, rec.Body, want)
 	}
@@ -176,5 +180,50 @@ func TestChallengeDeleteRemoves(t *testing.T) {
 	}
 	if rec := doRequest(s, http.MethodDelete, "/api/users/1/challenges/2026", ""); rec.Code != http.StatusNotFound {
 		t.Errorf("second delete = %d", rec.Code)
+	}
+}
+
+func TestChallengeListPagination(t *testing.T) {
+	s := newShelfBooksServer(t)
+	for _, y := range []string{"2025", "2026", "2027"} {
+		doRequest(s, http.MethodPut, "/api/users/1/challenges/"+y, `{"goal":10}`)
+	}
+
+	tests := []struct {
+		name                 string
+		query                string
+		years                []int
+		total, limit, offset int64
+	}{
+		{"default", "", []int{2027, 2026, 2025}, 3, 20, 0},
+		{"custom", "?limit=1&offset=1", []int{2026}, 3, 1, 1},
+		{"offset past end", "?offset=10", []int{}, 3, 20, 10},
+		{"invalid limit falls back", "?limit=abc", []int{2027, 2026, 2025}, 3, 20, 0},
+		{"zero limit falls back", "?limit=0", []int{2027, 2026, 2025}, 3, 20, 0},
+		{"limit capped", "?limit=1000", []int{2027, 2026, 2025}, 3, 100, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := doRequest(s, http.MethodGet, "/api/users/1/challenges"+tt.query, "")
+			if rec.Code != http.StatusOK {
+				t.Fatalf("status = %d: %s", rec.Code, rec.Body)
+			}
+			var got struct {
+				Challenges []struct {
+					Year int `json:"year"`
+				} `json:"challenges"`
+				Total, Limit, Offset int64
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			years := make([]int, 0, len(got.Challenges))
+			for _, c := range got.Challenges {
+				years = append(years, c.Year)
+			}
+			if !reflect.DeepEqual(years, tt.years) || got.Total != tt.total || got.Limit != tt.limit || got.Offset != tt.offset {
+				t.Errorf("got years=%v total=%d limit=%d offset=%d, body %s", years, got.Total, got.Limit, got.Offset, rec.Body)
+			}
+		})
 	}
 }
