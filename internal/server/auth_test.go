@@ -160,17 +160,18 @@ func TestMeAndLogoutHandlers(t *testing.T) {
 func TestCreateUserPasswordHash(t *testing.T) {
 	t.Run("flag on rejects password_hash and hashes password", func(t *testing.T) {
 		setLoginFlag(t, true)
-		s, users, _ := newAuthServer(t)
-		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password_hash":"x"}`, "")
+		s, users, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, business.HashToken("tok")).Return(&db.User{ID: 9}, nil)
+		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password_hash":"x"}`, "tok")
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
 
 		users.EXPECT().Create(mock.Anything, "a@b.c", "a", mock.MatchedBy(func(h string) bool {
 			return bcrypt.CompareHashAndPassword([]byte(h), []byte("password1")) == nil
 		})).Return(&db.User{ID: 1}, nil)
-		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"password1"}`, "")
+		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"password1"}`, "tok")
 		assert.Equal(t, http.StatusCreated, rec.Code)
 
-		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"short"}`, "")
+		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"short"}`, "tok")
 		assert.Equal(t, http.StatusBadRequest, rec.Code)
 	})
 	t.Run("flag off keeps legacy body", func(t *testing.T) {
@@ -179,6 +180,56 @@ func TestCreateUserPasswordHash(t *testing.T) {
 		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password_hash":"x"}`, "")
 		assert.Equal(t, http.StatusCreated, rec.Code)
 	})
+}
+
+func TestAuthMiddleware(t *testing.T) {
+	protected := []struct{ method, path string }{
+		{"GET", "/api/books"}, {"GET", "/api/users/1"}, {"POST", "/api/shelves"},
+		{"GET", "/api/nope"}, {"GET", "/api/auth/register"},
+	}
+	t.Run("flag off leaves the API open", func(t *testing.T) {
+		setLoginFlag(t, false)
+		s, _, _ := newAuthServer(t)
+		assert.Equal(t, http.StatusNotFound, doAuth(s, "GET", "/api/nope", "", "").Code)
+	})
+	t.Run("flag on", func(t *testing.T) {
+		setLoginFlag(t, true)
+		s, _, sessions := newAuthServer(t)
+		for _, c := range protected {
+			rec := doAuth(s, c.method, c.path, "", "")
+			assert.Equal(t, http.StatusUnauthorized, rec.Code, c.path)
+			assert.Equal(t, "Bearer", rec.Header().Get("WWW-Authenticate"))
+		}
+		sessions.EXPECT().GetUser(mock.Anything, business.HashToken("bad")).Return(nil, sql.ErrNoRows).Once()
+		assert.Equal(t, http.StatusUnauthorized, doAuth(s, "GET", "/api/books", "", "bad").Code)
+
+		// Public routes are not blocked (they answer something other than 401).
+		for _, c := range []struct{ method, path string }{
+			{"GET", "/api/health"}, {"GET", "/api/version"}, {"GET", "/api/flags"},
+			{"GET", "/ofrep/v1/x"}, {"GET", "/"},
+			{"POST", "/api/auth/register"},
+		} {
+			assert.NotEqual(t, http.StatusUnauthorized, doAuth(s, c.method, c.path, `{}`, "").Code, c.path)
+		}
+	})
+	t.Run("valid token reaches the handler with the user", func(t *testing.T) {
+		setLoginFlag(t, true)
+		s, _, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, business.HashToken("good")).
+			Return(&db.User{ID: 3, Username: "ann"}, nil).Once()
+		rec := doAuth(s, "GET", "/api/auth/me", "", "good")
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Contains(t, rec.Body.String(), "ann")
+	})
+}
+
+func TestAuthMiddlewareLoginIsPublic(t *testing.T) {
+	setLoginFlag(t, true)
+	s, users, _ := newAuthServer(t)
+	users.EXPECT().GetByUsername(mock.Anything, "ann").Return(nil, sql.ErrNoRows)
+	rec := doAuth(s, "POST", "/api/auth/login", `{"username":"ann","password":"x"}`, "")
+	assert.Equal(t, http.StatusUnauthorized, rec.Code)
+	assert.JSONEq(t, `{"Error":"invalid credentials"}`, rec.Body.String())
 }
 
 func TestChangePasswordHandler(t *testing.T) {

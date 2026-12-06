@@ -82,6 +82,10 @@ func (s *Server) authenticate(r *http.Request) (*db.User, string, error) {
 // Later endpoints that need a signed-in user wrap their handler with it.
 func (s *Server) requireAuth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if currentUser(r) != nil { // already authenticated by authMiddleware
+			next(w, r)
+			return
+		}
 		user, token, err := s.authenticate(r)
 		if err != nil {
 			if errors.Is(err, business.ErrUnauthenticated) {
