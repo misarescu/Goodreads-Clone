@@ -239,6 +239,7 @@ func readPasswordCreateUser(w http.ResponseWriter, r *http.Request) (email, user
 	// The legacy password_hash body stays accepted so existing clients and the API suites keep working.
 	var req struct {
 		createUserRequest
+
 		PasswordHash string `json:"password_hash"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
