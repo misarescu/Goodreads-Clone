@@ -35,7 +35,8 @@ func Register(key string, def bool) {
 	registry[key] = Flag{Key: key, Default: def}
 }
 
-// RegisterDefaults declares the flags the application ships.
+// RegisterDefaults declares the flags the application ships. The version
+// footer is on in this demo so a preview shows which commit it serves.
 func RegisterDefaults() {
 	Register("version-footer", true)
 }
