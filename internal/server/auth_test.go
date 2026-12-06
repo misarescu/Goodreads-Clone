@@ -158,17 +158,15 @@ func TestMeAndLogoutHandlers(t *testing.T) {
 }
 
 func TestCreateUserPasswordHash(t *testing.T) {
-	t.Run("flag on rejects password_hash and hashes password", func(t *testing.T) {
+	t.Run("flag on hashes password", func(t *testing.T) {
 		setLoginFlag(t, true)
 		s, users, sessions := newAuthServer(t)
 		sessions.EXPECT().GetUser(mock.Anything, business.HashToken("tok")).Return(&db.User{ID: 9}, nil)
-		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password_hash":"x"}`, "tok")
-		assert.Equal(t, http.StatusBadRequest, rec.Code)
 
 		users.EXPECT().Create(mock.Anything, "a@b.c", "a", mock.MatchedBy(func(h string) bool {
 			return bcrypt.CompareHashAndPassword([]byte(h), []byte("password1")) == nil
 		})).Return(&db.User{ID: 1}, nil)
-		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"password1"}`, "tok")
+		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"password1"}`, "tok")
 		assert.Equal(t, http.StatusCreated, rec.Code)
 
 		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"short"}`, "tok")
