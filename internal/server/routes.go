@@ -21,6 +21,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/auth/register", whenLoginEnabled(s.handleRegister))
 	s.mux.HandleFunc("POST /api/auth/login", whenLoginEnabled(s.handleLogin))
 	s.mux.HandleFunc("POST /api/auth/logout", whenLoginEnabled(s.requireAuth(s.handleLogout)))
+	s.mux.HandleFunc("POST /api/auth/password", whenLoginEnabled(s.requireAuth(s.handleChangePassword)))
 	s.mux.HandleFunc("GET /api/auth/me", whenLoginEnabled(s.requireAuth(s.handleMe)))
 
 	// Users API

@@ -12,7 +12,7 @@ A book-tracking web app (Goodreads-style): browse and search a book catalog, kee
 
 ## How to sign in
 
-There is **no sign-in**. The app has no login page, password or session. The top bar has a **User** drop-down (labelled "User") listing every user by username; the first user is selected on load. Everything the app shows (shelves, reviews, challenge, recommendations) is for the selected user. "Signing in" means: open `/` and see the top bar with the "Goodreads" brand, the "Search books" box, the **User** drop-down and the navigation **Main** (Home, My shelves, Reviews, Challenge, Discover, Add a book).
+When the `login` feature flag is off there is **no sign-in**; when it is on, see `features/login.md` (sign in or register, then a **Sign out** button replaces the **User** drop-down). In the flag-off mode the app has no login page, password or session. The top bar has a **User** drop-down (labelled "User") listing every user by username; the first user is selected on load. Everything the app shows (shelves, reviews, challenge, recommendations) is for the selected user. "Signing in" means: open `/` and see the top bar with the "Goodreads" brand, the "Search books" box, the **User** drop-down and the navigation **Main** (Home, My shelves, Reviews, Challenge, Discover, Add a book).
 
 Credential: `$GOODREADS_USER` (the verify credential of the project's settings) is the username of the verification user. Where a journey says "select the verify user", choose the option in the **User** drop-down whose text equals `$GOODREADS_USER`. If the variable is unset or no such option exists, use the first user and say so in your report. No password exists or is needed. Do not guess other variables.
 
@@ -54,6 +54,7 @@ Journeys that write are marked **[writes]** and journeys that only read **[read-
 - `features/challenge.md`: Reading challenge
 - `features/discover.md`: Discover and tags
 - `features/add-book.md`: Add a book
+- `features/login.md`: Login and register (only with the `login` flag on)
 
 ## Not covered
 
