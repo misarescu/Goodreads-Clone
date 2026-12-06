@@ -17,6 +17,12 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("GET /api/flags", s.handleFlags)
 	s.mux.HandleFunc("/ofrep/v1/", s.handleOFREP)
 
+	// Auth API (behind the login flag)
+	s.mux.HandleFunc("POST /api/auth/register", whenLoginEnabled(s.handleRegister))
+	s.mux.HandleFunc("POST /api/auth/login", whenLoginEnabled(s.handleLogin))
+	s.mux.HandleFunc("POST /api/auth/logout", whenLoginEnabled(s.requireAuth(s.handleLogout)))
+	s.mux.HandleFunc("GET /api/auth/me", whenLoginEnabled(s.requireAuth(s.handleMe)))
+
 	// Users API
 	s.mux.HandleFunc("POST /api/users", s.handleCreateUser)
 	s.mux.HandleFunc("GET /api/users/{id}", s.handleGetUserByID)

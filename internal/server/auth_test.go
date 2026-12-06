@@ -1,0 +1,182 @@
+package server
+
+import (
+	"database/sql"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/open-feature/go-sdk/openfeature"
+	"github.com/open-feature/go-sdk/openfeature/memprovider"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/crypto/bcrypt"
+
+	"goodreads-clone.com/internal/business"
+	"goodreads-clone.com/internal/db"
+	"goodreads-clone.com/internal/mocks"
+	"goodreads-clone.com/internal/storage"
+)
+
+func setLoginFlag(t *testing.T, on bool) {
+	t.Helper()
+	p := memprovider.NewInMemoryProvider(map[string]memprovider.InMemoryFlag{
+		"login": {
+			Key: "login", State: memprovider.Enabled, DefaultVariant: "v",
+			Variants: map[string]any{"v": on},
+		},
+	})
+	require.NoError(t, openfeature.SetProviderAndWait(p))
+	t.Cleanup(func() { _ = openfeature.SetProviderAndWait(openfeature.NoopProvider{}) })
+}
+
+func newAuthServer(t *testing.T) (*Server, *mocks.MockUserRepository, *mocks.MockSessionRepository) {
+	t.Helper()
+	users := mocks.NewMockUserRepository(t)
+	sessions := mocks.NewMockSessionRepository(t)
+	s := &Server{
+		business: &business.Business{Storage: &storage.Storage{Users: users, Sessions: sessions}},
+		mux:      http.NewServeMux(),
+	}
+	s.registerRoutes()
+	return s, users, sessions
+}
+
+func doAuth(s *Server, method, path, body, token string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestAuthFlagOff(t *testing.T) {
+	s, _, _ := newAuthServer(t)
+	for _, c := range []struct{ method, path string }{
+		{"POST", "/api/auth/register"}, {"POST", "/api/auth/login"},
+		{"POST", "/api/auth/logout"}, {"GET", "/api/auth/me"},
+	} {
+		assert.Equal(t, http.StatusNotFound, doAuth(s, c.method, c.path, `{}`, "x").Code, c.path)
+	}
+}
+
+func TestRegisterHandler(t *testing.T) {
+	setLoginFlag(t, true)
+	s, users, sessions := newAuthServer(t)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	users.EXPECT().Create(mock.Anything, "ann@users.local", "ann", mock.Anything).
+		Return(&db.User{ID: 4, Username: "ann", Email: "ann@users.local", CreatedAt: now, UpdatedAt: now}, nil)
+	sessions.EXPECT().Create(mock.Anything, mock.Anything, int64(4), business.SessionTTL).Return(&db.Session{}, nil)
+
+	rec := doAuth(s, "POST", "/api/auth/register", `{"username":"ann","password":"password1"}`, "")
+	require.Equal(t, http.StatusCreated, rec.Code)
+	var resp map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+	assert.NotEmpty(t, resp["token"])
+	assert.NotEmpty(t, resp["expires_at"])
+	user := resp["user"].(map[string]any)
+	assert.Equal(t, "ann", user["username"])
+	assert.NotContains(t, user, "password_hash")
+}
+
+func TestRegisterHandlerErrors(t *testing.T) {
+	setLoginFlag(t, true)
+	for name, body := range map[string]string{
+		"empty username": `{"username":"","password":"password1"}`,
+		"short password": `{"username":"ann","password":"short"}`,
+		"bad body":       `nope`,
+		"unknown field":  `{"username":"ann","password":"password1","email":"x"}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, _, _ := newAuthServer(t)
+			assert.Equal(t, http.StatusBadRequest, doAuth(s, "POST", "/api/auth/register", body, "").Code)
+		})
+	}
+}
+
+func TestLoginHandler(t *testing.T) {
+	setLoginFlag(t, true)
+	hash, _ := bcrypt.GenerateFromPassword([]byte("password1"), bcrypt.MinCost)
+
+	t.Run("success", func(t *testing.T) {
+		s, users, sessions := newAuthServer(t)
+		users.EXPECT().GetByUsername(mock.Anything, "bob").
+			Return(&db.User{ID: 2, Username: "bob", PasswordHash: string(hash)}, nil)
+		sessions.EXPECT().Create(mock.Anything, mock.Anything, int64(2), business.SessionTTL).Return(&db.Session{}, nil)
+		rec := doAuth(s, "POST", "/api/auth/login", `{"username":"bob","password":"password1"}`, "")
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Contains(t, rec.Body.String(), `"token"`)
+	})
+	t.Run("generic 401", func(t *testing.T) {
+		s, users, _ := newAuthServer(t)
+		users.EXPECT().GetByUsername(mock.Anything, "bob").
+			Return(&db.User{ID: 2, PasswordHash: string(hash)}, nil)
+		wrong := doAuth(s, "POST", "/api/auth/login", `{"username":"bob","password":"wrongwrong"}`, "")
+		users.EXPECT().GetByUsername(mock.Anything, "ghost").Return(nil, sql.ErrNoRows)
+		unknown := doAuth(s, "POST", "/api/auth/login", `{"username":"ghost","password":"password1"}`, "")
+		bad := doAuth(s, "POST", "/api/auth/login", `nope`, "")
+		assert.Equal(t, http.StatusUnauthorized, wrong.Code)
+		assert.Equal(t, http.StatusUnauthorized, unknown.Code)
+		assert.Equal(t, http.StatusUnauthorized, bad.Code)
+		assert.Equal(t, wrong.Body.String(), unknown.Body.String())
+	})
+}
+
+func TestMeAndLogoutHandlers(t *testing.T) {
+	setLoginFlag(t, true)
+	h := business.HashToken("tok")
+
+	t.Run("me", func(t *testing.T) {
+		s, _, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, h).Return(&db.User{ID: 1, Username: "ann"}, nil)
+		rec := doAuth(s, "GET", "/api/auth/me", "", "tok")
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Contains(t, rec.Body.String(), `"username":"ann"`)
+	})
+	t.Run("me without token or with unknown token", func(t *testing.T) {
+		s, _, sessions := newAuthServer(t)
+		assert.Equal(t, http.StatusUnauthorized, doAuth(s, "GET", "/api/auth/me", "", "").Code)
+		sessions.EXPECT().GetUser(mock.Anything, business.HashToken("bad")).Return(nil, sql.ErrNoRows)
+		assert.Equal(t, http.StatusUnauthorized, doAuth(s, "GET", "/api/auth/me", "", "bad").Code)
+	})
+	t.Run("logout", func(t *testing.T) {
+		s, _, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, h).Return(&db.User{ID: 1}, nil)
+		sessions.EXPECT().Delete(mock.Anything, h).Return(true, nil)
+		assert.Equal(t, http.StatusNoContent, doAuth(s, "POST", "/api/auth/logout", "", "tok").Code)
+	})
+	t.Run("logout without token", func(t *testing.T) {
+		s, _, _ := newAuthServer(t)
+		assert.Equal(t, http.StatusUnauthorized, doAuth(s, "POST", "/api/auth/logout", "", "").Code)
+	})
+}
+
+func TestCreateUserPasswordHash(t *testing.T) {
+	t.Run("flag on rejects password_hash and hashes password", func(t *testing.T) {
+		setLoginFlag(t, true)
+		s, users, _ := newAuthServer(t)
+		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password_hash":"x"}`, "")
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+
+		users.EXPECT().Create(mock.Anything, "a@b.c", "a", mock.MatchedBy(func(h string) bool {
+			return bcrypt.CompareHashAndPassword([]byte(h), []byte("password1")) == nil
+		})).Return(&db.User{ID: 1}, nil)
+		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"password1"}`, "")
+		assert.Equal(t, http.StatusCreated, rec.Code)
+
+		rec = doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password":"short"}`, "")
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+	})
+	t.Run("flag off keeps legacy body", func(t *testing.T) {
+		s, users, _ := newAuthServer(t)
+		users.EXPECT().Create(mock.Anything, "a@b.c", "a", "x").Return(&db.User{ID: 1}, nil)
+		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password_hash":"x"}`, "")
+		assert.Equal(t, http.StatusCreated, rec.Code)
+	})
+}

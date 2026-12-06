@@ -10,7 +10,16 @@ import (
 	"goodreads-clone.com/internal/db"
 )
 
+// createUserRequest carries a plaintext password that the server hashes; a client can no longer
+// supply a password hash. (While the login flag is off, legacyCreateUserRequest still applies.)
 type createUserRequest struct {
+	Email    string `json:"email"`
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// legacyCreateUserRequest is the pre-login body, served only while the login flag is off.
+type legacyCreateUserRequest struct {
 	Email        string `json:"email"`
 	Username     string `json:"username"`
 	PasswordHash string `json:"password_hash"`
@@ -48,18 +57,12 @@ func toUserResponses(users []db.User) []userResponse {
 }
 
 func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
-	var req createUserRequest
-	if err := decodeJSON(r, &req); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid request body")
+	email, username, passwordHash, ok := s.readCreateUser(w, r)
+	if !ok {
 		return
 	}
 
-	if req.Email == "" || req.Username == "" || req.PasswordHash == "" {
-		writeError(w, http.StatusBadRequest, "email, username, and password_hash are required")
-		return
-	}
-
-	user, err := s.business.CreateUser(r.Context(), req.Email, req.Username, req.PasswordHash)
+	user, err := s.business.CreateUser(r.Context(), email, username, passwordHash)
 	if err != nil {
 		handleDBError(w, err)
 		return
@@ -207,4 +210,45 @@ func (s *Server) handleGetUserMonthlyStats(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	writeJSON(w, http.StatusOK, months)
+}
+
+// readCreateUser decodes and validates a POST /api/users body and returns the password hash to
+// store. With the login flag on the server hashes `password`; with it off the legacy
+// `password_hash` body applies. It writes the error response and returns false on failure.
+func (s *Server) readCreateUser(w http.ResponseWriter, r *http.Request) (email, username, hash string, ok bool) {
+	if !loginEnabled(r) {
+		return readLegacyCreateUser(w, r)
+	}
+	return readPasswordCreateUser(w, r)
+}
+
+func readLegacyCreateUser(w http.ResponseWriter, r *http.Request) (email, username, hash string, ok bool) {
+	var req legacyCreateUserRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return "", "", "", false
+	}
+	if req.Email == "" || req.Username == "" || req.PasswordHash == "" {
+		writeError(w, http.StatusBadRequest, "email, username, and password_hash are required")
+		return "", "", "", false
+	}
+	return req.Email, req.Username, req.PasswordHash, true
+}
+
+func readPasswordCreateUser(w http.ResponseWriter, r *http.Request) (email, username, hash string, ok bool) {
+	var req createUserRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return "", "", "", false
+	}
+	if req.Email == "" || req.Username == "" || req.Password == "" {
+		writeError(w, http.StatusBadRequest, "email, username, and password are required")
+		return "", "", "", false
+	}
+	hash, err := business.HashPassword(req.Password)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return "", "", "", false
+	}
+	return req.Email, req.Username, hash, true
 }
