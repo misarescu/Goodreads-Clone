@@ -9,8 +9,11 @@ import { ErrorNote, Empty, Loading } from './parts.jsx'
 import { ReviewsPage } from './Reviews.jsx'
 import { SearchResults } from './SearchResults.jsx'
 import { ShelvesPage } from './ShelvesPage.jsx'
+import { LoginPage } from './LoginPage.jsx'
+import { RegisterPage } from './RegisterPage.jsx'
+import { useAuth } from './useAuth.js'
 import { useUsers } from './useUsers.js'
-import { useFlag } from '../flagsContext.js'
+import { useFlag, useFlagsLoaded } from '../flagsContext.js'
 import { useFetch } from './useFetch.js'
 
 const NAV = [
@@ -24,7 +27,7 @@ const NAV = [
 
 export const DEBOUNCE_MS = 300
 
-function TopBar({ users, selected, onSelect, onSearch }) {
+function TopBar({ users, selected, onSelect, onSearch, onSignOut }) {
   const [input, setInput] = useState('')
   useEffect(() => {
     const timer = setTimeout(() => onSearch(input.trim()), DEBOUNCE_MS)
@@ -37,7 +40,9 @@ function TopBar({ users, selected, onSelect, onSearch }) {
         type="search" className="search" aria-label="Search books" placeholder="Search title or author…"
         value={input} onChange={(e) => setInput(e.target.value)}
       />
-      {users.length > 0 && (
+      {onSignOut ? (
+        <button type="button" className="secondary signout" onClick={onSignOut}>Sign out</button>
+      ) : users.length > 0 && (
         <label className="user-picker">
           <span className="sr-only">User</span>
           <select aria-label="User" value={selected} onChange={(e) => onSelect(e.target.value)}>
@@ -57,9 +62,9 @@ function VersionFooter() {
   return <footer className="app-footer">Version {version}</footer>
 }
 
-export function NewApp() {
+// The app shell for a loaded users state and the selected user's id.
+function Shell({ users, selected, onSelect, onSignOut }) {
   const versionFooter = useFlag('version-footer')
-  const { users, selected, select } = useUsers()
   // view: { page, bookId?, tag?, q?, from? }; `from` is the view a detail opened from.
   const [view, setView] = useState({ page: 'home' })
 
@@ -93,7 +98,7 @@ export function NewApp() {
 
   return (
     <div data-ui="v2" className="shell">
-      <TopBar users={users.list} selected={selected} onSelect={select} onSearch={search} />
+      <TopBar users={users.list} selected={selected} onSelect={onSelect} onSearch={search} onSignOut={onSignOut} />
       <nav className="nav" aria-label="Main">
         {NAV.map(([key, label]) => (
           <button
@@ -108,4 +113,39 @@ export function NewApp() {
       {versionFooter && <VersionFooter />}
     </div>
   )
+}
+
+// Behind the `login` flag: the signed-in user replaces the user picker.
+function AuthedApp() {
+  const { status, user, message, signedInAs, signOut } = useAuth()
+  const [authPage, setAuthPage] = useState('login')
+  if (status === 'checking') {
+    return <div data-ui="v2" className="shell"><main className="main"><Loading what="your account" /></main></div>
+  }
+  if (status === 'error') {
+    return <div data-ui="v2" className="shell"><main className="main"><ErrorNote>Could not load your account: {message}</ErrorNote></main></div>
+  }
+  if (status === 'anon') {
+    return (
+      <div data-ui="v2" className="shell">
+        {authPage === 'register'
+          ? <RegisterPage onSignedIn={signedInAs} onShowLogin={() => setAuthPage('login')} />
+          : <LoginPage onSignedIn={signedInAs} onShowRegister={() => setAuthPage('register')} />}
+      </div>
+    )
+  }
+  return <Shell users={{ status: 'ok', list: [user] }} selected={String(user.id)} onSelect={() => {}} onSignOut={signOut} />
+}
+
+function PickerApp() {
+  const { users, selected, select } = useUsers()
+  return <Shell users={users} selected={selected} onSelect={select} />
+}
+
+export function NewApp() {
+  const loaded = useFlagsLoaded()
+  const login = useFlag('login')
+  // Wait for the flags so the picker path never calls the API of a login-gated app.
+  if (!loaded) return <div data-ui="v2" className="shell"><main className="main"><Loading what="app" /></main></div>
+  return login ? <AuthedApp /> : <PickerApp />
 }
