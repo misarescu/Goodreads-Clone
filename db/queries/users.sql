@@ -22,3 +22,7 @@ DELETE FROM users WHERE id = ?;
 
 -- name: ListUsers :many
 SELECT * FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?;
+
+-- name: UpdateUserPassword :execrows
+UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP
+WHERE id = ?;
