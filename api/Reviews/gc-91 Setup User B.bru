@@ -11,7 +11,7 @@ post {
 }
 
 body:json {
-  {"email": "gc91-b-{{runId}}@example.com", "username": "gc91-b-{{runId}}", "password_hash": "hashed_password_here"}
+  {"email": "gc91-b-{{runId}}@example.com", "username": "gc91-b-{{runId}}", "{{passwordField}}": "{{passwordValue}}"}
 }
 
 script:post-response {

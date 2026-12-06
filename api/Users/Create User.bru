@@ -14,7 +14,7 @@ body:json {
   {
     "email": "user-{{runId}}@example.com",
     "username": "user-{{runId}}",
-    "password_hash": "hashed_password_here"
+    "{{passwordField}}": "{{passwordValue}}"
   }
 }
 
@@ -54,5 +54,5 @@ docs {
   }
   ```
 
-  Note: password_hash is excluded from response for security.
+  Note: the body sends `password` with the login flag on and `password_hash` with it off (see collection.bru); the response never includes either.
 }

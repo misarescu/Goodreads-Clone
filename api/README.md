@@ -70,6 +70,8 @@ Client-agnostic: the web and mobile apps use the same bearer-token contract. A t
 
 With the flag on, `POST /api/users` takes `{"email","username","password"}` (hashed with bcrypt by the server) and rejects a client-supplied `password_hash` with 400.
 
+The suites register their users with `{{passwordField}}`/`{{passwordValue}}`, set once per run in `collection.bru`: `password` with the flag on, `password_hash` with it off.
+
 ### Books
 - `POST /api/books` - Create a new book
 - `GET /api/books/count` - Get the number of books in the catalog. Returns `200 OK` with `Content-Type: application/json` and `{"book_count": <number>}`.
