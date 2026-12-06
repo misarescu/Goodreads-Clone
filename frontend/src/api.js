@@ -9,8 +9,20 @@ export async function fetchJSON(url, signal, options = {}) {
   return res.json()
 }
 
-export const fetchUserShelves = (userId, signal) =>
-  fetchJSON(`/api/users/${userId}/shelves`, signal)
+// Fetches every page of a user's shelves, following `total`, and returns them as one array.
+export async function fetchUserShelves(userId, signal) {
+  const limit = 100
+  const shelves = []
+  let total = 0
+  do {
+    const page = await fetchJSON(`/api/users/${userId}/shelves?limit=${limit}&offset=${shelves.length}`, signal)
+    const items = page?.shelves ?? []
+    total = page?.total ?? 0
+    shelves.push(...items)
+    if (items.length === 0) break
+  } while (shelves.length < total)
+  return shelves
+}
 
 export const shelvesExportUrl = (userId) =>
   `/api/users/${encodeURIComponent(userId)}/shelves/export.csv`

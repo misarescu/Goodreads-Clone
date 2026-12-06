@@ -77,7 +77,7 @@ type ShelfRepository interface {
 	Create(ctx context.Context, userID int64, name string, isDefault bool) (*db.Shelf, error)
 	GetByID(ctx context.Context, id int64) (*db.Shelf, error)
 	GetByUserAndName(ctx context.Context, userID int64, name string) (*db.Shelf, error)
-	ListByUser(ctx context.Context, userID int64) ([]db.Shelf, error)
+	ListByUser(ctx context.Context, userID, limit, offset int64) ([]db.Shelf, int64, error)
 	Update(ctx context.Context, id int64, name string) (*db.Shelf, error)
 	Delete(ctx context.Context, id int64) error
 	GetDefaultsByUser(ctx context.Context, userID int64) ([]db.Shelf, error)

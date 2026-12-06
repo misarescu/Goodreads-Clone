@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"goodreads-clone.com/internal/business"
+	"goodreads-clone.com/internal/db"
 )
 
 type createShelfRequest struct {
@@ -20,6 +21,14 @@ type createShelfRequest struct {
 
 type updateShelfRequest struct {
 	Name string `json:"name"`
+}
+
+// listShelvesResponse is a page of a user's shelves with the total number of shelves.
+type listShelvesResponse struct {
+	Shelves []db.Shelf `json:"shelves"`
+	Total   int64      `json:"total"`
+	Limit   int64      `json:"limit"`
+	Offset  int64      `json:"offset"`
 }
 
 func (s *Server) handleCreateShelf(w http.ResponseWriter, r *http.Request) {
@@ -76,13 +85,14 @@ func (s *Server) handleGetUserShelves(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	shelves, err := s.business.ListShelvesByUser(r.Context(), userID)
+	limit, offset := getPaginationParams(r)
+	shelves, total, err := s.business.ListShelvesByUser(r.Context(), userID, limit, offset)
 	if err != nil {
 		handleDBError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, shelves)
+	writeJSON(w, http.StatusOK, listShelvesResponse{Shelves: shelves, Total: total, Limit: limit, Offset: offset})
 }
 
 func (s *Server) handleUpdateShelf(w http.ResponseWriter, r *http.Request) {
