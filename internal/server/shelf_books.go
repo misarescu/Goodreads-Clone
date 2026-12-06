@@ -98,6 +98,14 @@ func (s *Server) handleRemoveBookFromShelf(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// listShelfBooksResponse is a page of a shelf's books with the shelf's total.
+type listShelfBooksResponse struct {
+	Books  []db.ListBooksOnShelfRow `json:"books"`
+	Total  int64                    `json:"total"`
+	Limit  int64                    `json:"limit"`
+	Offset int64                    `json:"offset"`
+}
+
 func (s *Server) handleListShelfBooks(w http.ResponseWriter, r *http.Request) {
 	shelfID, err := parseID(r, "id")
 	if err != nil {
@@ -110,7 +118,8 @@ func (s *Server) handleListShelfBooks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	books, err := s.business.ListBooksOnShelf(r.Context(), shelfID)
+	limit, offset := getPaginationParams(r)
+	books, total, err := s.business.ListBooksOnShelf(r.Context(), shelfID, limit, offset)
 	if err != nil {
 		handleDBError(w, err)
 		return
@@ -119,7 +128,7 @@ func (s *Server) handleListShelfBooks(w http.ResponseWriter, r *http.Request) {
 		books = []db.ListBooksOnShelfRow{}
 	}
 
-	writeJSON(w, http.StatusOK, books)
+	writeJSON(w, http.StatusOK, listShelfBooksResponse{Books: books, Total: total, Limit: limit, Offset: offset})
 }
 
 type updateProgressRequest struct {

@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { fetchJSON, updateShelfBookProgress } from '../api.js'
+import { fetchJSON, fetchShelfBooks, updateShelfBookProgress } from '../api.js'
 import { BookCard, Empty, ErrorNote, Field, Loading, ProgressBar } from './parts.jsx'
 import { useFetch } from './useFetch.js'
+
+// useFetch fetcher: the url names the shelf, so cache keys stay per shelf.
+const listShelf = (url, signal) => fetchShelfBooks(url.split('/')[3], signal)
 
 function ProgressControls({ shelfId, row, onSaved }) {
   const pages = row.page_count?.Valid ? row.page_count.Int64 : 0
@@ -108,7 +111,7 @@ function ShelfCard({ shelfId, row, shelves, editable, showProgress, onOpen, onCh
 // The books of one shelf as a grid of cover cards. With editable, each card can
 // update its progress and move to another shelf.
 export function ShelfBooks({ shelfId, shelves = [], editable = false, showProgress = false, limit, onOpen, empty }) {
-  const { status, data, error } = useFetch(`/api/shelves/${shelfId}/books`)
+  const { status, data, error } = useFetch(`/api/shelves/${shelfId}/books`, listShelf)
   const [patches, setPatches] = useState({})
   const [gone, setGone] = useState([])
 

@@ -342,11 +342,11 @@ func TestBusiness_ListBooksOnShelf(t *testing.T) {
 			name: "books found",
 			mockSetup: func(m *mocks.MockShelfBookRepository) {
 				m.EXPECT().
-					ListBooksOnShelf(ctx, shelfID).
+					ListBooksOnShelf(ctx, shelfID, int64(20), int64(0)).
 					Return([]db.ListBooksOnShelfRow{
 						{BookID: 1, Title: "Book 1", Author: "Author 1", ShelfID: shelfID},
 						{BookID: 2, Title: "Book 2", Author: "Author 2", ShelfID: shelfID},
-					}, nil).
+					}, int64(7), nil).
 					Once()
 			},
 			wantErr: false,
@@ -360,8 +360,8 @@ func TestBusiness_ListBooksOnShelf(t *testing.T) {
 			name: "empty shelf",
 			mockSetup: func(m *mocks.MockShelfBookRepository) {
 				m.EXPECT().
-					ListBooksOnShelf(ctx, shelfID).
-					Return([]db.ListBooksOnShelfRow{}, nil).
+					ListBooksOnShelf(ctx, shelfID, int64(20), int64(0)).
+					Return([]db.ListBooksOnShelfRow{}, int64(0), nil).
 					Once()
 			},
 			wantErr: false,
@@ -382,7 +382,7 @@ func TestBusiness_ListBooksOnShelf(t *testing.T) {
 				},
 			}
 
-			books, err := b.ListBooksOnShelf(ctx, shelfID)
+			books, _, err := b.ListBooksOnShelf(ctx, shelfID, 20, 0)
 
 			if tt.wantErr {
 				assert.Error(t, err)
@@ -630,4 +630,24 @@ func TestBusiness_GetMonthlyReadingStats(t *testing.T) {
 		_, err := b.GetMonthlyReadingStats(ctx, userID, nil)
 		require.Error(t, err)
 	})
+}
+
+func TestBusiness_ListBooksOnShelf_PagingAndError(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	repo := mocks.NewMockShelfBookRepository(t)
+	repo.EXPECT().ListBooksOnShelf(ctx, int64(1), int64(5), int64(10)).
+		Return([]db.ListBooksOnShelfRow{{BookID: 3}}, int64(11), nil).Once()
+	repo.EXPECT().ListBooksOnShelf(ctx, int64(2), int64(5), int64(0)).
+		Return(nil, int64(0), assert.AnError).Once()
+	b := &business.Business{Storage: &storage.Storage{ShelfBooks: repo}}
+
+	books, total, err := b.ListBooksOnShelf(ctx, 1, 5, 10)
+	require.NoError(t, err)
+	assert.Len(t, books, 1)
+	assert.Equal(t, int64(11), total)
+
+	_, _, err = b.ListBooksOnShelf(ctx, 2, 5, 0)
+	assert.ErrorIs(t, err, assert.AnError)
 }
