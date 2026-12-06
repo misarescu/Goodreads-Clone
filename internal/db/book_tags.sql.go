@@ -13,7 +13,7 @@ import (
 )
 
 const countBooksByTag = `-- name: CountBooksByTag :one
-SELECT COUNT(*) FROM book_tags WHERE tag = ?
+SELECT COUNT(*) FROM book_tags t JOIN books b ON b.id = t.book_id WHERE t.tag = ?
 `
 
 func (q *Queries) CountBooksByTag(ctx context.Context, tag string) (int64, error) {
@@ -37,8 +37,9 @@ func (q *Queries) CountSimilarBooks(ctx context.Context, bookID int64) (int64, e
 }
 
 const countTags = `-- name: CountTags :one
-SELECT COUNT(DISTINCT tag) FROM book_tags
-WHERE substr(tag, 1, length(?1)) = ?1
+SELECT COUNT(DISTINCT t.tag) FROM book_tags t
+JOIN books b ON b.id = t.book_id
+WHERE substr(t.tag, 1, length(?1)) = ?1
 `
 
 func (q *Queries) CountTags(ctx context.Context, prefix interface{}) (int64, error) {
@@ -287,10 +288,11 @@ func (q *Queries) ListSimilarBooks(ctx context.Context, arg ListSimilarBooksPara
 }
 
 const listTagCounts = `-- name: ListTagCounts :many
-SELECT tag, COUNT(*) AS books FROM book_tags
-WHERE substr(tag, 1, length(?1)) = ?1
-GROUP BY tag
-ORDER BY books DESC, tag
+SELECT t.tag, COUNT(*) AS books FROM book_tags t
+JOIN books b ON b.id = t.book_id
+WHERE substr(t.tag, 1, length(?1)) = ?1
+GROUP BY t.tag
+ORDER BY books DESC, t.tag
 LIMIT ?3 OFFSET ?2
 `
 

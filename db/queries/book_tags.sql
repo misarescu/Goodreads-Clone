@@ -16,15 +16,17 @@ WHERE t.tag = ?
 ORDER BY b.created_at DESC, b.id DESC LIMIT ? OFFSET ?;
 
 -- name: ListTagCounts :many
-SELECT tag, COUNT(*) AS books FROM book_tags
-WHERE substr(tag, 1, length(sqlc.arg('prefix'))) = sqlc.arg('prefix')
-GROUP BY tag
-ORDER BY books DESC, tag
+SELECT t.tag, COUNT(*) AS books FROM book_tags t
+JOIN books b ON b.id = t.book_id
+WHERE substr(t.tag, 1, length(sqlc.arg('prefix'))) = sqlc.arg('prefix')
+GROUP BY t.tag
+ORDER BY books DESC, t.tag
 LIMIT sqlc.arg('limit') OFFSET sqlc.arg('offset');
 
 -- name: CountTags :one
-SELECT COUNT(DISTINCT tag) FROM book_tags
-WHERE substr(tag, 1, length(sqlc.arg('prefix'))) = sqlc.arg('prefix');
+SELECT COUNT(DISTINCT t.tag) FROM book_tags t
+JOIN books b ON b.id = t.book_id
+WHERE substr(t.tag, 1, length(sqlc.arg('prefix'))) = sqlc.arg('prefix');
 
 -- name: ListSimilarBooks :many
 SELECT b.*, CAST(group_concat(o.tag) AS TEXT) AS shared_tags
@@ -67,4 +69,4 @@ WHERE t.tag = ?
 ORDER BY b.title, b.id LIMIT ? OFFSET ?;
 
 -- name: CountBooksByTag :one
-SELECT COUNT(*) FROM book_tags WHERE tag = ?;
+SELECT COUNT(*) FROM book_tags t JOIN books b ON b.id = t.book_id WHERE t.tag = ?;
