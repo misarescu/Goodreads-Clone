@@ -61,6 +61,15 @@ Requests that predate this convention need no tag.
 - `PUT /api/users/{id}` - Update user
 - `DELETE /api/users/{id}` - Delete user
 
+### Auth (behind the `login` feature flag; 404 while the flag is off)
+Client-agnostic: the web and mobile apps use the same bearer-token contract. A token is 32 random bytes, base64url-encoded, valid for 30 days; only its SHA-256 is stored. Send it as `Authorization: Bearer <token>`.
+- `POST /api/auth/register` `{"username","password"}` - the username must be non-empty and unique, the password at least 8 characters (at most 72 bytes). The user gets the placeholder email `<username>@users.local`. `201 {"token","expires_at","user"}`; 400 invalid input, 409 username taken
+- `POST /api/auth/login` `{"username","password"}` - `200 {"token","expires_at","user"}`; any failure is the same generic `401 {"Error":"invalid credentials"}`
+- `POST /api/auth/logout` - needs the bearer token, deletes that session, `204`; 401 without a valid token
+- `GET /api/auth/me` - the user of the bearer token, 401 otherwise
+
+With the flag on, `POST /api/users` takes `{"email","username","password"}` (hashed with bcrypt by the server) and rejects a client-supplied `password_hash` with 400.
+
 ### Books
 - `POST /api/books` - Create a new book
 - `GET /api/books/count` - Get the number of books in the catalog. Returns `200 OK` with `Content-Type: application/json` and `{"book_count": <number>}`.
