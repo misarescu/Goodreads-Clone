@@ -115,7 +115,8 @@ type FinishedBook struct {
 type ChallengeRepository interface {
 	Upsert(ctx context.Context, userID, year, goal int64) (*db.ReadingChallenge, error)
 	Get(ctx context.Context, userID, year int64) (*db.ReadingChallenge, error)
-	ListByUser(ctx context.Context, userID int64) ([]db.ReadingChallenge, error)
+	// ListByUser returns one page of the user's challenges, newest year first, plus the total number.
+	ListByUser(ctx context.Context, userID, limit, offset int64) ([]db.ReadingChallenge, int64, error)
 	CountFinishedInYear(ctx context.Context, userID, year int64) (int64, error)
 	ListFinishedInYear(ctx context.Context, userID, year int64) ([]FinishedBook, error)
 	Delete(ctx context.Context, userID, year int64) error

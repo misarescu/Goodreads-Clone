@@ -22,14 +22,29 @@ func TestChallengeRepository_ListByUser(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	rows, err := s.Challenges.ListByUser(ctx, user.ID)
+	rows, total, err := s.Challenges.ListByUser(ctx, user.ID, 20, 0)
 	require.NoError(t, err)
+	assert.Equal(t, int64(3), total)
 	require.Len(t, rows, 3)
 	assert.Equal(t, []int64{2027, 2026, 2025}, []int64{rows[0].Year, rows[1].Year, rows[2].Year})
 
-	rows, err = s.Challenges.ListByUser(ctx, 999)
+	rows, total, err = s.Challenges.ListByUser(ctx, 999, 20, 0)
 	require.NoError(t, err)
 	assert.Empty(t, rows)
+	assert.Zero(t, total)
+
+	// custom limit and offset
+	rows, total, err = s.Challenges.ListByUser(ctx, user.ID, 1, 1)
+	require.NoError(t, err)
+	assert.Equal(t, int64(3), total)
+	require.Len(t, rows, 1)
+	assert.Equal(t, int64(2026), rows[0].Year)
+
+	// offset past the end
+	rows, total, err = s.Challenges.ListByUser(ctx, user.ID, 20, 10)
+	require.NoError(t, err)
+	assert.Empty(t, rows)
+	assert.Equal(t, int64(3), total)
 }
 
 func TestChallengeRepository_Delete(t *testing.T) {
