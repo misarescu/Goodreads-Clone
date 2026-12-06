@@ -60,7 +60,7 @@ func TestAuthFlagOff(t *testing.T) {
 	s, _, _ := newAuthServer(t)
 	for _, c := range []struct{ method, path string }{
 		{"POST", "/api/auth/register"}, {"POST", "/api/auth/login"},
-		{"POST", "/api/auth/logout"}, {"GET", "/api/auth/me"},
+		{"POST", "/api/auth/logout"}, {"POST", "/api/auth/password"}, {"GET", "/api/auth/me"},
 	} {
 		assert.Equal(t, http.StatusNotFound, doAuth(s, c.method, c.path, `{}`, "x").Code, c.path)
 	}
@@ -178,5 +178,44 @@ func TestCreateUserPasswordHash(t *testing.T) {
 		users.EXPECT().Create(mock.Anything, "a@b.c", "a", "x").Return(&db.User{ID: 1}, nil)
 		rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"a","password_hash":"x"}`, "")
 		assert.Equal(t, http.StatusCreated, rec.Code)
+	})
+}
+
+func TestChangePasswordHandler(t *testing.T) {
+	setLoginFlag(t, true)
+	h := business.HashToken("tok")
+	hash, err := bcrypt.GenerateFromPassword([]byte("oldpassword"), bcrypt.MinCost)
+	require.NoError(t, err)
+	user := &db.User{ID: 3, Username: "ann", PasswordHash: string(hash)}
+	const path = "/api/auth/password"
+
+	t.Run("success keeps current token", func(t *testing.T) {
+		s, users, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, h).Return(user, nil)
+		users.EXPECT().UpdatePassword(mock.Anything, int64(3), mock.Anything).Return(nil)
+		sessions.EXPECT().DeleteUserExcept(mock.Anything, int64(3), h).Return(int64(2), nil)
+		rec := doAuth(s, "POST", path, `{"current_password":"oldpassword","new_password":"newpassword"}`, "tok")
+		assert.Equal(t, http.StatusNoContent, rec.Code)
+	})
+	t.Run("wrong current password", func(t *testing.T) {
+		s, _, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, h).Return(user, nil)
+		rec := doAuth(s, "POST", path, `{"current_password":"nope","new_password":"newpassword"}`, "tok")
+		assert.Equal(t, http.StatusForbidden, rec.Code)
+	})
+	t.Run("weak new password", func(t *testing.T) {
+		s, _, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, h).Return(user, nil)
+		rec := doAuth(s, "POST", path, `{"current_password":"oldpassword","new_password":"short"}`, "tok")
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+	})
+	t.Run("bad body", func(t *testing.T) {
+		s, _, sessions := newAuthServer(t)
+		sessions.EXPECT().GetUser(mock.Anything, h).Return(user, nil)
+		assert.Equal(t, http.StatusBadRequest, doAuth(s, "POST", path, `x`, "tok").Code)
+	})
+	t.Run("unauthenticated", func(t *testing.T) {
+		s, _, _ := newAuthServer(t)
+		assert.Equal(t, http.StatusUnauthorized, doAuth(s, "POST", path, `{}`, "").Code)
 	})
 }

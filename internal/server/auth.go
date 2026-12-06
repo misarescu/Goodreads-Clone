@@ -171,3 +171,28 @@ func (s *Server) handleMe(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, toUserResponse(currentUser(r)))
 }
+
+type changePasswordRequest struct {
+	CurrentPassword string `json:"current_password"`
+	NewPassword     string `json:"new_password"`
+}
+
+func (s *Server) handleChangePassword(w http.ResponseWriter, r *http.Request) {
+	var req changePasswordRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	a, _ := r.Context().Value(authCtxKey{}).(authInfo)
+	err := s.business.ChangePassword(r.Context(), a.user, a.token, req.CurrentPassword, req.NewPassword)
+	switch {
+	case errors.Is(err, business.ErrWrongPassword):
+		writeError(w, http.StatusForbidden, err.Error())
+	case errors.Is(err, business.ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, err.Error())
+	case err != nil:
+		handleDBError(w, err)
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

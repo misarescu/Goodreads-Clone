@@ -40,6 +40,8 @@ var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	// ErrUnauthenticated means the token is missing, unknown or expired.
 	ErrUnauthenticated = errors.New("unauthenticated")
+	// ErrWrongPassword means the current password given to ChangePassword does not match.
+	ErrWrongPassword = errors.New("current password is incorrect")
 )
 
 // dummyHash is compared against when a user does not exist, so login takes the same time either way.
@@ -146,4 +148,24 @@ func (b *Business) UserForToken(ctx context.Context, token string) (*db.User, er
 		return nil, fmt.Errorf("failed to resolve session: %w", err)
 	}
 	return user, nil
+}
+
+// ChangePassword replaces the user's password after verifying the current one, applying the
+// same rules as Register to the new one. It deletes the user's other sessions and keeps the
+// session of keepToken valid. A wrong current password returns ErrWrongPassword.
+func (b *Business) ChangePassword(ctx context.Context, user *db.User, keepToken, current, next string) error {
+	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(current)) != nil {
+		return ErrWrongPassword
+	}
+	hash, err := HashPassword(next)
+	if err != nil {
+		return err
+	}
+	if err := b.Storage.Users.UpdatePassword(ctx, user.ID, hash); err != nil {
+		return fmt.Errorf("failed to update password: %w", err)
+	}
+	if _, err := b.Storage.Sessions.DeleteUserExcept(ctx, user.ID, HashToken(keepToken)); err != nil {
+		return fmt.Errorf("failed to delete other sessions: %w", err)
+	}
+	return nil
 }
