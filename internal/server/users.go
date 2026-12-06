@@ -236,7 +236,9 @@ func readLegacyCreateUser(w http.ResponseWriter, r *http.Request) (email, userna
 }
 
 func readPasswordCreateUser(w http.ResponseWriter, r *http.Request) (email, username, hash string, ok bool) {
-	// The legacy password_hash body stays accepted so existing clients and the API suites keep working.
+	// TEMPORARY compatibility path: a client-supplied password_hash is stored as is, bypassing
+	// server-side hashing and the password policy. It exists only so the API suites, which still
+	// send password_hash, keep working with the flag on. Remove it once they send `password`.
 	var req struct {
 		createUserRequest
 

@@ -68,7 +68,7 @@ Client-agnostic: the web and mobile apps use the same bearer-token contract. A t
 - `POST /api/auth/logout` - needs the bearer token, deletes that session, `204`; 401 without a valid token
 - `GET /api/auth/me` - the user of the bearer token, 401 otherwise
 
-With the flag on, `POST /api/users` takes `{"email","username","password"}` (hashed with bcrypt by the server) and rejects a client-supplied `password_hash` with 400.
+With the flag on, `POST /api/users` takes `{"email","username","password"}` (hashed with bcrypt by the server). The legacy `{"email","username","password_hash"}` body is still accepted as a temporary compatibility path (the hash is stored as sent, without server-side hashing or the password policy); when both `password` and `password_hash` are sent, `password` wins, and a `password_hash` body missing email or username gets 400.
 
 ### Books
 - `POST /api/books` - Create a new book

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/mock"
+	"golang.org/x/crypto/bcrypt"
 
 	"goodreads-clone.com/internal/business"
 	"goodreads-clone.com/internal/db"
@@ -182,5 +183,31 @@ func TestHandleCreateUser_LegacyBodyWithLoginFlagOn(t *testing.T) {
 	rec := doAuth(s, "POST", "/api/users", `{"email":"a@b.c","username":"u","password_hash":"x"}`, "tok")
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("status = %d, want %d; body %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+}
+
+func TestHandleCreateUser_LoginFlagOnLegacyEdgeCases(t *testing.T) {
+	setLoginFlag(t, true)
+	s, users, sessions := newAuthServer(t)
+	sessions.EXPECT().GetUser(mock.Anything, business.HashToken("tok")).Return(&db.User{ID: 9}, nil)
+
+	for _, body := range []string{
+		`{"email":"","username":"u","password_hash":"x"}`,
+		`{"email":"a@b.c","username":"","password_hash":"x"}`,
+	} {
+		rec := doAuth(s, "POST", "/api/users", body, "tok")
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("body %s: status = %d, want 400", body, rec.Code)
+		}
+	}
+
+	// password wins over password_hash and is hashed.
+	users.EXPECT().Create(mock.Anything, "a@b.c", "u", mock.MatchedBy(func(h string) bool {
+		return h != "x" && bcrypt.CompareHashAndPassword([]byte(h), []byte("password1")) == nil
+	})).Return(&db.User{ID: 1}, nil)
+	body := `{"email":"a@b.c","username":"u","password":"password1","password_hash":"x"}`
+	rec := doAuth(s, "POST", "/api/users", body, "tok")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d, want 201; body %s", rec.Code, rec.Body.String())
 	}
 }
