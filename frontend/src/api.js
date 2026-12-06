@@ -191,3 +191,22 @@ export async function logout() {
 
 // The signed-in user. A 401 clears the token and notifies the onUnauthorized listeners.
 export const fetchMe = (signal) => fetchJSON('/api/auth/me', signal)
+
+// Changes the signed-in user's password. Failures carry the API's message
+// (the server's {"Error": "..."} body) in err.apiMessage for 400 and 403 responses.
+export async function changePassword(currentPassword, newPassword) {
+  const res = await request('/api/auth/password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+  })
+  if (!res.ok) {
+    const err = new Error(`Request failed (${res.status})`)
+    err.status = res.status
+    if (res.status === 400 || res.status === 403) {
+      const body = await res.json().catch(() => null)
+      if (typeof body?.Error === 'string') err.apiMessage = body.Error
+    }
+    throw err
+  }
+}

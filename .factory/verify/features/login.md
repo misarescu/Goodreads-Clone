@@ -18,3 +18,10 @@ Only when the `login` feature flag is on. With it off the app has no sign-in and
 1. On the **Sign in** page, click "Sign in" with empty fields. Expect "Username is required." and "Password is required."
 2. Enter a wrong password. Expect the red alert "Invalid username or password."
 3. Enter the right credentials. Expect the app with the **Sign out** button. Reloading the page keeps you signed in.
+
+## Journey 3: change password from Settings [read-only]
+
+1. Signed in, click **Settings** in the navigation (only shown when signed in). Expect the **Settings** heading, "Signed in as" with your username, and "Current password", "New password" and "Confirm new password" fields.
+2. Click "Change password" with empty fields. Expect "Current password is required." and "New password is required."
+3. Enter a different confirmation. Expect "Passwords do not match."
+4. Enter a wrong current password with a matching new one. Expect the red alert from the server (wrong password).
