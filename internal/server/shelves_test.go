@@ -166,14 +166,18 @@ func TestHandleGetUserShelves(t *testing.T) {
 	t.Run("success", func(t *testing.T) {
 		s, repo := newShelfServer(t)
 		want := []db.Shelf{*testShelf(), {ID: 8, UserID: 3, Name: "Read", IsDefault: true, CreatedAt: testShelf().CreatedAt}}
-		repo.EXPECT().ListByUser(mock.Anything, int64(3)).Return(want, nil)
+		repo.EXPECT().ListByUser(mock.Anything, int64(3), int64(20), int64(0)).Return(want, int64(2), nil)
 
 		rec := shelfRequest(s, http.MethodGet, "/api/users/3/shelves", "")
 		assertErrorStatus(t, rec, http.StatusOK)
-		var got []db.Shelf
-		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		var page listShelvesResponse
+		if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 			t.Fatal(err)
 		}
+		if page.Total != 2 || page.Limit != 20 || page.Offset != 0 {
+			t.Errorf("page = %+v", page)
+		}
+		got := page.Shelves
 		if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 			t.Errorf("body = %+v, want %+v", got, want)
 		}
@@ -186,13 +190,13 @@ func TestHandleGetUserShelves(t *testing.T) {
 
 	t.Run("404 not found", func(t *testing.T) {
 		s, repo := newShelfServer(t)
-		repo.EXPECT().ListByUser(mock.Anything, int64(3)).Return(nil, sql.ErrNoRows)
+		repo.EXPECT().ListByUser(mock.Anything, int64(3), int64(20), int64(0)).Return(nil, 0, sql.ErrNoRows)
 		assertErrorStatus(t, shelfRequest(s, http.MethodGet, "/api/users/3/shelves", ""), http.StatusNotFound)
 	})
 
 	t.Run("500 on business error", func(t *testing.T) {
 		s, repo := newShelfServer(t)
-		repo.EXPECT().ListByUser(mock.Anything, int64(3)).Return(nil, errors.New("boom"))
+		repo.EXPECT().ListByUser(mock.Anything, int64(3), int64(20), int64(0)).Return(nil, 0, errors.New("boom"))
 		assertErrorStatus(t, shelfRequest(s, http.MethodGet, "/api/users/3/shelves", ""), http.StatusInternalServerError)
 	})
 }
@@ -368,5 +372,35 @@ func TestExportShelvesErrors(t *testing.T) {
 	}
 	if rec := doRequest(s, http.MethodGet, "/api/users/x/shelves/export.csv", ""); rec.Code != http.StatusBadRequest {
 		t.Errorf("bad id status = %d", rec.Code)
+	}
+}
+
+func TestHandleGetUserShelvesPagination(t *testing.T) {
+	cases := []struct {
+		name, query   string
+		limit, offset int64
+	}{
+		{"default", "", 20, 0},
+		{"custom", "?limit=5&offset=10", 5, 10},
+		{"offset past the end", "?offset=1000", 20, 1000},
+		{"limit capped at 100", "?limit=500", 100, 0},
+		{"invalid limit falls back to default", "?limit=abc", 20, 0},
+		{"zero limit falls back to default", "?limit=0", 20, 0},
+		{"negative offset falls back to 0", "?offset=-3", 20, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s, repo := newShelfServer(t)
+			repo.EXPECT().ListByUser(mock.Anything, int64(3), tc.limit, tc.offset).Return(nil, int64(4), nil)
+			rec := shelfRequest(s, http.MethodGet, "/api/users/3/shelves"+tc.query, "")
+			assertErrorStatus(t, rec, http.StatusOK)
+			var page listShelvesResponse
+			if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+				t.Fatal(err)
+			}
+			if page.Total != 4 || page.Limit != tc.limit || page.Offset != tc.offset {
+				t.Errorf("page = %+v", page)
+			}
+		})
 	}
 }

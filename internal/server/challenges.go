@@ -16,6 +16,14 @@ type challengeResponse struct {
 	Goal int64 `json:"goal"`
 }
 
+// listChallengesResponse is a page of a user's challenges with the total number of challenges.
+type listChallengesResponse struct {
+	Challenges []business.ChallengeProgress `json:"challenges"`
+	Total      int64                        `json:"total"`
+	Limit      int64                        `json:"limit"`
+	Offset     int64                        `json:"offset"`
+}
+
 func parseChallengePath(w http.ResponseWriter, r *http.Request) (userID, year int64, ok bool) {
 	userID, err := parseID(r, "id")
 	if err != nil {
@@ -77,13 +85,15 @@ func (s *Server) handleListChallenges(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := s.business.ListReadingChallengeProgress(r.Context(), userID)
+	limit, offset := getPaginationParams(r)
+
+	list, total, err := s.business.ListReadingChallengeProgress(r.Context(), userID, limit, offset)
 	if err != nil {
 		handleDBError(w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, list)
+	writeJSON(w, http.StatusOK, listChallengesResponse{Challenges: list, Total: total, Limit: limit, Offset: offset})
 }
 
 func (s *Server) handleDeleteChallenge(w http.ResponseWriter, r *http.Request) {

@@ -238,3 +238,44 @@ func TestBookRepository_ListByTagTitle(t *testing.T) {
 	assert.Empty(t, none)
 	assert.Zero(t, total)
 }
+
+// insertOrphanTags inserts book_tags rows whose book does not exist, as left behind by
+// deletes made while foreign keys were not enforced on the connection.
+func insertOrphanTags(t *testing.T, s *Storage, bookID int64, tags ...string) {
+	t.Helper()
+	ctx := context.Background()
+	conn, err := s.DB().Conn(ctx)
+	require.NoError(t, err)
+	defer func() { _ = conn.Close() }()
+	_, err = conn.ExecContext(ctx, "PRAGMA foreign_keys=OFF")
+	require.NoError(t, err)
+	for _, tag := range tags {
+		_, err = conn.ExecContext(ctx, "INSERT INTO book_tags (book_id, tag) VALUES (?, ?)", bookID, tag)
+		require.NoError(t, err)
+	}
+}
+
+func TestBookRepository_TagCounts_IgnoreOrphanRows(t *testing.T) {
+	t.Parallel()
+	s := newTestStorage(t)
+	ctx := context.Background()
+	book := createTestBook(t, s, "A", "x")
+	require.NoError(t, s.Books.SetTags(ctx, book.ID, []string{"classic"}))
+	insertOrphanTags(t, s, 9999, "classic", "ghost")
+	insertOrphanTags(t, s, 9998, "ghost")
+
+	got, total, err := s.Books.ListTagCounts(ctx, "", 50, 0)
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, total, "tags carried only by deleted books must not be counted")
+	assert.Equal(t, []TagCount{{"classic", 1}}, got)
+
+	page, listTotal, err := s.Books.ListByTagTitle(ctx, "ghost", 10, 0)
+	require.NoError(t, err)
+	assert.Empty(t, page)
+	assert.EqualValues(t, len(page), listTotal, "total must match the listed books")
+
+	page, listTotal, err = s.Books.ListByTagTitle(ctx, "classic", 10, 0)
+	require.NoError(t, err)
+	assert.Len(t, page, 1)
+	assert.EqualValues(t, len(page), listTotal)
+}

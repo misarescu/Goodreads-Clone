@@ -30,6 +30,17 @@ func (q *Queries) CountBooksFinishedInYear(ctx context.Context, arg CountBooksFi
 	return count, err
 }
 
+const countReadingChallengesByUser = `-- name: CountReadingChallengesByUser :one
+SELECT COUNT(*) FROM reading_challenges WHERE user_id = ?
+`
+
+func (q *Queries) CountReadingChallengesByUser(ctx context.Context, userID int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countReadingChallengesByUser, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteReadingChallenge = `-- name: DeleteReadingChallenge :execrows
 DELETE FROM reading_challenges WHERE user_id = ? AND year = ?
 `
@@ -123,11 +134,19 @@ func (q *Queries) ListBooksFinishedInYear(ctx context.Context, arg ListBooksFini
 }
 
 const listReadingChallengesByUser = `-- name: ListReadingChallengesByUser :many
-SELECT id, user_id, year, goal, created_at, updated_at FROM reading_challenges WHERE user_id = ? ORDER BY year DESC
+SELECT id, user_id, year, goal, created_at, updated_at FROM reading_challenges WHERE user_id = ?1
+ORDER BY year DESC, id DESC
+LIMIT ?3 OFFSET ?2
 `
 
-func (q *Queries) ListReadingChallengesByUser(ctx context.Context, userID int64) ([]ReadingChallenge, error) {
-	rows, err := q.db.QueryContext(ctx, listReadingChallengesByUser, userID)
+type ListReadingChallengesByUserParams struct {
+	UserID int64 `json:"user_id"`
+	Offset int64 `json:"offset"`
+	Limit  int64 `json:"limit"`
+}
+
+func (q *Queries) ListReadingChallengesByUser(ctx context.Context, arg ListReadingChallengesByUserParams) ([]ReadingChallenge, error) {
+	rows, err := q.db.QueryContext(ctx, listReadingChallengesByUser, arg.UserID, arg.Offset, arg.Limit)
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,6 @@
 import { Empty, ErrorNote, Loading, Ring, BookCard } from './parts.jsx'
 import { ShelfBooks } from './ShelfBooks.jsx'
-import { useFetch } from './useFetch.js'
+import { useFetch, useUserShelves } from './useFetch.js'
 
 export function ChallengeSummary({ userId }) {
   const year = new Date().getFullYear()
@@ -39,7 +39,7 @@ export function RecommendationCards({ userId, limit, onOpen }) {
 }
 
 export function Home({ userId, onOpen }) {
-  const shelves = useFetch(`/api/users/${userId}/shelves`)
+  const shelves = useUserShelves(userId)
   const reading = shelves.data?.find((s) => /currently reading/i.test(s.name))
   return (
     <div className="stack">

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"strconv"
 )
@@ -61,23 +62,39 @@ func handleDBError(w http.ResponseWriter, err error) {
 	writeError(w, http.StatusInternalServerError, "internal server error")
 }
 
-func getPaginationParams(r *http.Request) (limit, offset int64) {
-	limit = 20
-	offset = 0
+var errInvalidQueryInt = errors.New("invalid integer query parameter")
 
-	if l := r.URL.Query().Get("limit"); l != "" {
-		if parsed, err := strconv.ParseInt(l, 10, 64); err == nil && parsed > 0 {
-			limit = parsed
-			if limit > 100 {
-				limit = 100
-			}
+// optionalIntQuery reads an optional integer query parameter. A missing or
+// empty parameter yields def. A value that is not an integer or is below lo
+// yields errInvalidQueryInt. A value above hi is clamped to hi when clamp is
+// true, otherwise it yields errInvalidQueryInt.
+func optionalIntQuery(r *http.Request, name string, def, lo, hi int64, clamp bool) (int64, error) {
+	raw := r.URL.Query().Get(name)
+	if raw == "" {
+		return def, nil
+	}
+	v, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || v < lo {
+		return 0, errInvalidQueryInt
+	}
+	if v > hi {
+		if !clamp {
+			return 0, errInvalidQueryInt
 		}
+		v = hi
+	}
+	return v, nil
+}
+
+func getPaginationParams(r *http.Request) (limit, offset int64) {
+	limit, err := optionalIntQuery(r, "limit", 20, 1, 100, true)
+	if err != nil {
+		limit = 20
 	}
 
-	if o := r.URL.Query().Get("offset"); o != "" {
-		if parsed, err := strconv.ParseInt(o, 10, 64); err == nil && parsed >= 0 {
-			offset = parsed
-		}
+	offset, err = optionalIntQuery(r, "offset", 0, 0, math.MaxInt64, true)
+	if err != nil {
+		offset = 0
 	}
 
 	return limit, offset

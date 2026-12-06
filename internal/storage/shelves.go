@@ -42,12 +42,18 @@ func (r *shelfRepository) GetByUserAndName(ctx context.Context, userID int64, na
 	return &shelf, nil
 }
 
-func (r *shelfRepository) ListByUser(ctx context.Context, userID int64) ([]db.Shelf, error) {
-	shelves, err := r.queries.ListShelvesByUser(ctx, userID)
+func (r *shelfRepository) ListByUser(ctx context.Context, userID, limit, offset int64) ([]db.Shelf, int64, error) {
+	total, err := r.queries.CountShelvesByUser(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("list shelves by user query failed: %w", err)
+		return nil, 0, fmt.Errorf("count shelves by user query failed: %w", err)
 	}
-	return shelves, nil
+	shelves, err := r.queries.ListShelvesByUser(ctx, db.ListShelvesByUserParams{
+		UserID: userID, Limit: limit, Offset: offset,
+	})
+	if err != nil {
+		return nil, 0, fmt.Errorf("list shelves by user query failed: %w", err)
+	}
+	return shelves, total, nil
 }
 
 func (r *shelfRepository) Update(ctx context.Context, id int64, name string) (*db.Shelf, error) {

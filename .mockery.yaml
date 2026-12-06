@@ -11,6 +11,7 @@ packages:
       ChallengeRepository: {}
       ReviewRepository: {}
       RecommendationRepository: {}
+      SessionRepository: {}
       ShelfBookRepository: {}
       ShelfRepository: {}
       UserRepository: {}

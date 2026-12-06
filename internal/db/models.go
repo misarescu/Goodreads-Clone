@@ -51,6 +51,14 @@ type Review struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
+type Session struct {
+	TokenHash  string    `json:"token_hash"`
+	UserID     int64     `json:"user_id"`
+	CreatedAt  time.Time `json:"created_at"`
+	ExpiresAt  time.Time `json:"expires_at"`
+	LastUsedAt time.Time `json:"last_used_at"`
+}
+
 type Shelf struct {
 	ID        int64     `json:"id"`
 	UserID    int64     `json:"user_id"`

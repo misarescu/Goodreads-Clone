@@ -16,21 +16,25 @@ assert {
 
 tests {
   test("lists the user's shelves, including the created ones", function () {
-    expect(res.body).to.be.an("array");
-    const ids = res.body.map((s) => s.id);
+    expect(res.body.shelves).to.be.an("array");
+    expect(res.body.total).to.equal(res.body.shelves.length);
+    const ids = res.body.shelves.map((s) => s.id);
     expect(ids).to.include(bru.getVar("shelfId"));
     expect(ids).to.include(bru.getVar("shelf2Id"));
-    res.body.forEach((s) => expect(s.user_id).to.equal(bru.getVar("userId")));
+    res.body.shelves.forEach((s) => expect(s.user_id).to.equal(bru.getVar("userId")));
   });
 }
 
 docs {
-  Retrieves all shelves for a specific user.
+  Retrieves one page of a user's shelves (default 20, max 100).
 
   Response: 200 OK
   ```json
   {
-    "data": [
+    "total": 4,
+    "limit": 20,
+    "offset": 0,
+    "shelves": [
       {
         "id": 1,
         "user_id": 1,

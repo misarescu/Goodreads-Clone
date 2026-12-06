@@ -18,7 +18,13 @@ WHERE s.user_id = sqlc.arg(user_id)
   AND CAST(strftime('%Y', sb.finished_at) AS INTEGER) = CAST(sqlc.arg(year) AS INTEGER);
 
 -- name: ListReadingChallengesByUser :many
-SELECT * FROM reading_challenges WHERE user_id = ? ORDER BY year DESC;
+SELECT * FROM reading_challenges WHERE user_id = sqlc.arg(user_id)
+ORDER BY year DESC, id DESC
+LIMIT sqlc.arg(limit) OFFSET sqlc.arg(offset);
+
+-- name: CountReadingChallengesByUser :one
+SELECT COUNT(*) FROM reading_challenges WHERE user_id = ?;
+
 
 -- name: DeleteReadingChallenge :execrows
 DELETE FROM reading_challenges WHERE user_id = ? AND year = ?;

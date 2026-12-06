@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 
 	"goodreads-clone.com/internal/db"
@@ -57,6 +58,17 @@ func (r *userRepository) Update(ctx context.Context, id int64, email, username s
 		return nil, fmt.Errorf("update user query failed: %w", err)
 	}
 	return &user, nil
+}
+
+func (r *userRepository) UpdatePassword(ctx context.Context, id int64, passwordHash string) error {
+	n, err := r.queries.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{PasswordHash: passwordHash, ID: id})
+	if err != nil {
+		return fmt.Errorf("update user password query failed: %w", err)
+	}
+	if n == 0 {
+		return fmt.Errorf("update user password: %w", sql.ErrNoRows)
+	}
+	return nil
 }
 
 func (r *userRepository) Delete(ctx context.Context, id int64) error {
