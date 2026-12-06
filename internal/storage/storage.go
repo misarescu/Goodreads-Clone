@@ -14,6 +14,7 @@ type Storage struct {
 	db      *sql.DB
 
 	Users           UserRepository
+	Sessions        SessionRepository
 	Books           BookRepository
 	Shelves         ShelfRepository
 	ShelfBooks      ShelfBookRepository
@@ -30,6 +31,7 @@ func New(sqlDB *sql.DB) *Storage {
 		db:      sqlDB,
 	}
 	s.Users = &userRepository{queries: queries}
+	s.Sessions = &sessionRepository{queries: queries}
 	s.Books = &bookRepository{queries: queries, db: sqlDB}
 	s.Shelves = &shelfRepository{queries: queries}
 	s.ShelfBooks = &shelfBookRepository{queries: queries, db: sqlDB}

@@ -79,26 +79,28 @@ func (b *Business) GetReadingChallengeProgress(ctx context.Context, userID, year
 	}, nil
 }
 
-// ListReadingChallengeProgress returns all of a user's challenges with
-// progress, newest year first. It returns an error wrapping sql.ErrNoRows when
+// ListReadingChallengeProgress returns one page of a user's challenges with
+// progress, newest year first, and the total number of challenges. It returns an error wrapping sql.ErrNoRows when
 // the user does not exist.
-func (b *Business) ListReadingChallengeProgress(ctx context.Context, userID int64) ([]ChallengeProgress, error) {
+func (b *Business) ListReadingChallengeProgress(
+	ctx context.Context, userID, limit, offset int64,
+) ([]ChallengeProgress, int64, error) {
 	if _, err := b.Storage.Users.GetByID(ctx, userID); err != nil {
-		return nil, fmt.Errorf("failed to get user for reading challenges: %w", err)
+		return nil, 0, fmt.Errorf("failed to get user for reading challenges: %w", err)
 	}
-	challenges, err := b.Storage.Challenges.ListByUser(ctx, userID)
+	challenges, total, err := b.Storage.Challenges.ListByUser(ctx, userID, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to list reading challenges: %w", err)
+		return nil, 0, fmt.Errorf("failed to list reading challenges: %w", err)
 	}
 	out := make([]ChallengeProgress, 0, len(challenges))
 	for i := range challenges {
 		p, err := b.challengeProgress(ctx, &challenges[i])
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		out = append(out, *p)
 	}
-	return out, nil
+	return out, total, nil
 }
 
 func (b *Business) challengeProgress(ctx context.Context, c *db.ReadingChallenge) (*ChallengeProgress, error) {

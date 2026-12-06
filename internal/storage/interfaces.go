@@ -14,8 +14,26 @@ type UserRepository interface {
 	GetByEmail(ctx context.Context, email string) (*db.User, error)
 	GetByUsername(ctx context.Context, username string) (*db.User, error)
 	Update(ctx context.Context, id int64, email, username string) (*db.User, error)
+	// UpdatePassword sets a user's password hash; it returns sql.ErrNoRows when the user does not exist.
+	UpdatePassword(ctx context.Context, id int64, passwordHash string) error
 	Delete(ctx context.Context, id int64) error
 	List(ctx context.Context, limit, offset int64) ([]db.User, error)
+}
+
+// SessionRepository defines operations for token sessions. Callers pass the SHA-256 hash of a
+// token, never the token itself.
+type SessionRepository interface {
+	// Create stores a session for userID that expires ttl from now.
+	Create(ctx context.Context, tokenHash string, userID int64, ttl time.Duration) (*db.Session, error)
+	// GetUser returns the owner of an unexpired session and marks the session as used;
+	// it returns sql.ErrNoRows for an unknown or expired session.
+	GetUser(ctx context.Context, tokenHash string) (*db.User, error)
+	// Delete removes a session and reports whether one existed.
+	Delete(ctx context.Context, tokenHash string) (bool, error)
+	// DeleteUserExcept removes all of a user's sessions but keepTokenHash and returns how many.
+	DeleteUserExcept(ctx context.Context, userID int64, keepTokenHash string) (int64, error)
+	// DeleteExpired removes all expired sessions and returns how many.
+	DeleteExpired(ctx context.Context) (int64, error)
 }
 
 // SearchParams is a full-text book search: an FTS5 MATCH expression, an optional
@@ -115,7 +133,8 @@ type FinishedBook struct {
 type ChallengeRepository interface {
 	Upsert(ctx context.Context, userID, year, goal int64) (*db.ReadingChallenge, error)
 	Get(ctx context.Context, userID, year int64) (*db.ReadingChallenge, error)
-	ListByUser(ctx context.Context, userID int64) ([]db.ReadingChallenge, error)
+	// ListByUser returns one page of the user's challenges, newest year first, plus the total number.
+	ListByUser(ctx context.Context, userID, limit, offset int64) ([]db.ReadingChallenge, int64, error)
 	CountFinishedInYear(ctx context.Context, userID, year int64) (int64, error)
 	ListFinishedInYear(ctx context.Context, userID, year int64) ([]FinishedBook, error)
 	Delete(ctx context.Context, userID, year int64) error

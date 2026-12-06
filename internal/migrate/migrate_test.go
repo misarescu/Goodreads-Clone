@@ -40,8 +40,8 @@ func TestApplyFreshDatabase(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if n := count(t, db, "SELECT COUNT(*) FROM schema_migrations"); n != 8 {
-		t.Fatalf("recorded = %d, want 8", n)
+	if n := count(t, db, "SELECT COUNT(*) FROM schema_migrations"); n != 9 {
+		t.Fatalf("recorded = %d, want 9", n)
 	}
 	if _, err := db.Exec("INSERT INTO books (title, author) VALUES ('a','b')"); err != nil {
 		t.Fatal(err)
@@ -67,8 +67,8 @@ func TestApplyLegacyDatabase(t *testing.T) {
 	if err := migrate.Apply(ctx, db, dbmigrations.FS, "migrations"); err != nil {
 		t.Fatal(err)
 	}
-	if n := count(t, db, "SELECT COUNT(*) FROM schema_migrations"); n != 8 {
-		t.Fatalf("recorded = %d, want 8", n)
+	if n := count(t, db, "SELECT COUNT(*) FROM schema_migrations"); n != 9 {
+		t.Fatalf("recorded = %d, want 9", n)
 	}
 }
 
