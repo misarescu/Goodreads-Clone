@@ -10,6 +10,16 @@ egress:
 # keep the bug-fix workflow, which naming a workflow would otherwise replace.
 workflow: build-e2e
 workflows: {bug: bug-fix}
+# Before an issue runs, Frankie's triage step picks its playbook (Frankie D220,
+# D270): feature, bug-fix, refactor, investigate, perf or delegate, with its reason on
+# the issue page. With `confirm` the pick waits in the approvals inbox for a
+# person to confirm or override it; a `workflow:<name>` label skips triage. Its
+# pick wins over `workflow` above, which stays the choice when triage is off.
+triage: confirm
+# A planner's or a delegating lead's breakdown is written to the tracker at once
+# (Frankie D273), its sub-issues labelled agent-proposed; the parent completes
+# when they are finished.
+planApproval: auto
 # The API suite, run against a stage that verifies a release with the e2e suite
 # (Frankie D116), and the suite the e2e test writer adds to.
 e2e:
