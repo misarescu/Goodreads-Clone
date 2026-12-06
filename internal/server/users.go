@@ -18,7 +18,7 @@ type createUserRequest struct {
 	Password string `json:"password"`
 }
 
-// legacyCreateUserRequest is the pre-login body, also still accepted while the login flag is on.
+// legacyCreateUserRequest is the pre-login body, served only while the login flag is off.
 type legacyCreateUserRequest struct {
 	Email        string `json:"email"`
 	Username     string `json:"username"`
@@ -236,20 +236,10 @@ func readLegacyCreateUser(w http.ResponseWriter, r *http.Request) (email, userna
 }
 
 func readPasswordCreateUser(w http.ResponseWriter, r *http.Request) (email, username, hash string, ok bool) {
-	// TEMPORARY compatibility path: a client-supplied password_hash is stored as is, bypassing
-	// server-side hashing and the password policy. It exists only so the API suites, which still
-	// send password_hash, keep working with the flag on. Remove it once they send `password`.
-	var req struct {
-		createUserRequest
-
-		PasswordHash string `json:"password_hash"`
-	}
+	var req createUserRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return "", "", "", false
-	}
-	if req.Password == "" && req.PasswordHash != "" && req.Email != "" && req.Username != "" {
-		return req.Email, req.Username, req.PasswordHash, true
 	}
 	if req.Email == "" || req.Username == "" || req.Password == "" {
 		writeError(w, http.StatusBadRequest, "email, username, and password are required")
