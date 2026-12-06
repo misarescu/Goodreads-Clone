@@ -109,7 +109,8 @@ type ShelfBookRepository interface {
 	Remove(ctx context.Context, shelfID, bookID int64) error
 	// Move re-homes a book's entry to another shelf in one transaction, keeping its progress.
 	Move(ctx context.Context, fromShelfID, bookID, toShelfID int64) (*db.ListBooksOnShelfRow, error)
-	ListBooksOnShelf(ctx context.Context, shelfID int64) ([]db.ListBooksOnShelfRow, error)
+	// ListBooksOnShelf returns one page of a shelf's books, newest first, and the shelf's total.
+	ListBooksOnShelf(ctx context.Context, shelfID, limit, offset int64) ([]db.ListBooksOnShelfRow, int64, error)
 	GetUserBookShelves(ctx context.Context, userID, bookID int64) ([]db.Shelf, error)
 	GetUserReadingStats(ctx context.Context, userID int64) (*db.GetUserReadingStatsRow, error)
 	// ListMonthlyFinished returns, for each month of the year with finished books, the books

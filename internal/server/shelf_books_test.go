@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -24,6 +25,11 @@ import (
 // that constraint errors (unique, foreign key) are the genuine driver errors.
 // It seeds user 1, shelf 1 and book 1.
 func newShelfBooksServer(t *testing.T) *Server {
+	s, _ := newShelfBooksServerDB(t)
+	return s
+}
+
+func newShelfBooksServerDB(t *testing.T) (*Server, *sql.DB) {
 	t.Helper()
 
 	database, err := sql.Open("sqlite", ":memory:")
@@ -65,7 +71,7 @@ func newShelfBooksServer(t *testing.T) *Server {
 		mux:      http.NewServeMux(),
 	}
 	s.registerRoutes()
-	return s
+	return s, database
 }
 
 func doRequest(s *Server, method, path, body string) *httptest.ResponseRecorder {
@@ -128,25 +134,79 @@ func TestShelfBooksAdd(t *testing.T) {
 	}
 }
 
+type shelfBooksPage struct {
+	Books  []db.ListBooksOnShelfRow `json:"books"`
+	Total  int64                    `json:"total"`
+	Limit  int64                    `json:"limit"`
+	Offset int64                    `json:"offset"`
+}
+
+func getShelfBooksPage(t *testing.T, s *Server, query string) shelfBooksPage {
+	t.Helper()
+	rec := doRequest(s, http.MethodGet, "/api/shelves/1/books"+query, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d (%s)", rec.Code, rec.Body.String())
+	}
+	var page shelfBooksPage
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+		t.Fatal(err)
+	}
+	return page
+}
+
 func TestShelfBooksList(t *testing.T) {
 	s := newShelfBooksServer(t)
 
 	rec := doRequest(s, http.MethodGet, "/api/shelves/1/books", "")
-	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "[]" {
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"books":[]`) {
 		t.Fatalf("empty list: %d %q", rec.Code, rec.Body.String())
 	}
 
 	doRequest(s, http.MethodPost, "/api/shelves/1/books", `{"book_id":1}`)
-	rec = doRequest(s, http.MethodGet, "/api/shelves/1/books", "")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d", rec.Code)
-	}
-	var got []db.ListBooksOnShelfRow
-	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
-		t.Fatal(err)
-	}
-	if len(got) != 1 || got[0].BookID != 1 || got[0].Title != "Title" || got[0].ProgressPercent != 0 {
+	got := getShelfBooksPage(t, s, "")
+	if len(got.Books) != 1 || got.Books[0].BookID != 1 ||
+		got.Books[0].Title != "Title" || got.Books[0].ProgressPercent != 0 {
 		t.Errorf("list = %+v", got)
+	}
+	if got.Total != 1 || got.Limit != 20 || got.Offset != 0 {
+		t.Errorf("paging = total %d limit %d offset %d", got.Total, got.Limit, got.Offset)
+	}
+}
+
+func TestShelfBooksListPagination(t *testing.T) {
+	s, database := newShelfBooksServerDB(t)
+	for i := 2; i <= 5; i++ {
+		if _, err := database.Exec(`INSERT INTO books (title, author) VALUES ('T', 'A')`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := 1; i <= 5; i++ {
+		doRequest(s, http.MethodPost, "/api/shelves/1/books", fmt.Sprintf(`{"book_id":%d}`, i))
+	}
+
+	tests := []struct {
+		name, query           string
+		wantLen               int
+		wantLimit, wantOffset int64
+	}{
+		{"default", "", 5, 20, 0},
+		{"custom limit and offset", "?limit=2&offset=1", 2, 2, 1},
+		{"offset past the end", "?offset=50", 0, 20, 50},
+		{"over max limit is capped", "?limit=1000", 5, 100, 0},
+		{"invalid limit uses default", "?limit=abc", 5, 20, 0},
+		{"zero limit uses default", "?limit=0", 5, 20, 0},
+		{"negative offset uses default", "?offset=-3", 5, 20, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := getShelfBooksPage(t, s, tt.query)
+			if len(got.Books) != tt.wantLen || got.Total != 5 || got.Limit != tt.wantLimit || got.Offset != tt.wantOffset {
+				t.Errorf("len %d total %d limit %d offset %d", len(got.Books), got.Total, got.Limit, got.Offset)
+			}
+			if got.Books == nil {
+				t.Error("books must be [] not null")
+			}
+		})
 	}
 }
 
@@ -184,7 +244,7 @@ func TestShelfBooksRemove(t *testing.T) {
 	}
 
 	rec := doRequest(s, http.MethodGet, "/api/shelves/1/books", "")
-	if strings.TrimSpace(rec.Body.String()) != "[]" {
+	if !strings.Contains(rec.Body.String(), `"books":[]`) {
 		t.Errorf("list after remove = %q", rec.Body.String())
 	}
 }
@@ -284,11 +344,13 @@ func assertFinishedAt(t *testing.T, name string, b map[string]any, finished bool
 func assertListFinishedAt(t *testing.T, s *Server, bookID int, finished bool) {
 	t.Helper()
 	rec := doRequest(s, http.MethodGet, "/api/shelves/1/books", "")
-	var list []map[string]any
-	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+	var page struct {
+		Books []map[string]any `json:"books"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
 		t.Fatal(err)
 	}
-	for _, b := range list {
+	for _, b := range page.Books {
 		if b["book_id"] == float64(bookID) {
 			assertFinishedAt(t, "list", b, finished)
 			return
@@ -343,8 +405,8 @@ func TestShelfBooksMoveKeepsProgress(t *testing.T) {
 	}
 
 	list := doRequest(s, http.MethodGet, "/api/shelves/2/books", "")
-	var rows []db.ListBooksOnShelfRow
-	if err := json.Unmarshal(list.Body.Bytes(), &rows); err != nil || len(rows) != 1 || rows[0].ID != got.ID {
+	var page shelfBooksPage
+	if err := json.Unmarshal(list.Body.Bytes(), &page); err != nil || len(page.Books) != 1 || page.Books[0].ID != got.ID {
 		t.Errorf("list = %s (err %v)", list.Body.String(), err)
 	}
 }

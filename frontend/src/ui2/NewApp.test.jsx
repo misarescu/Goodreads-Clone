@@ -25,11 +25,11 @@ function route(overrides = {}) {
     }
     if (url === '/api/users') return json([{ id: 1, username: 'alice', email: 'a@x.io' }])
     if (url.startsWith('/api/users/1/shelves?')) return json({ shelves, total: shelves.length, limit: 100, offset: 0 })
-    if (url === '/api/shelves/1/books') {
-      return json([{ id: 11, book_id: 7, title: 'Dune', author: 'Frank Herbert', progress_percent: 40,
-        pages_read: 160, page_count: { Int64: 400, Valid: true }, finished_at: null }])
+    if (url.startsWith('/api/shelves/1/books?')) {
+      return json({ books: [{ id: 11, book_id: 7, title: 'Dune', author: 'Frank Herbert', progress_percent: 40,
+        pages_read: 160, page_count: { Int64: 400, Valid: true }, finished_at: null }], total: 1, limit: 100, offset: 0 })
     }
-    if (url === '/api/shelves/2/books') return json([])
+    if (url.startsWith('/api/shelves/2/books?')) return json({ books: [], total: 0, limit: 100, offset: 0 })
     if (url === '/api/books/7') return json(book)
     if (url === '/api/books/7/ratings') return json({ stars: { 1: 0, 2: 0, 3: 0, 4: 1, 5: 1 } })
     if (url.startsWith('/api/books/7/similar')) {

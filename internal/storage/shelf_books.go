@@ -65,12 +65,20 @@ func (r *shelfBookRepository) Remove(ctx context.Context, shelfID, bookID int64)
 	return nil
 }
 
-func (r *shelfBookRepository) ListBooksOnShelf(ctx context.Context, shelfID int64) ([]db.ListBooksOnShelfRow, error) {
-	books, err := r.queries.ListBooksOnShelf(ctx, shelfID)
+func (r *shelfBookRepository) ListBooksOnShelf(
+	ctx context.Context, shelfID, limit, offset int64,
+) ([]db.ListBooksOnShelfRow, int64, error) {
+	books, err := r.queries.ListBooksOnShelf(ctx, db.ListBooksOnShelfParams{
+		ShelfID: shelfID, Limit: limit, Offset: offset,
+	})
 	if err != nil {
-		return nil, fmt.Errorf("list books on shelf query failed: %w", err)
+		return nil, 0, fmt.Errorf("list books on shelf query failed: %w", err)
 	}
-	return books, nil
+	total, err := r.queries.CountBooksOnShelf(ctx, shelfID)
+	if err != nil {
+		return nil, 0, fmt.Errorf("count books on shelf query failed: %w", err)
+	}
+	return books, total, nil
 }
 
 func (r *shelfBookRepository) GetUserBookShelves(ctx context.Context, userID, bookID int64) ([]db.Shelf, error) {

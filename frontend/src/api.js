@@ -27,8 +27,23 @@ export async function fetchUserShelves(userId, signal) {
 export const shelvesExportUrl = (userId) =>
   `/api/users/${encodeURIComponent(userId)}/shelves/export.csv`
 
-export const fetchShelfBooks = (shelfId, signal) =>
-  fetchJSON(`/api/shelves/${shelfId}/books`, signal)
+const SHELF_BOOKS_PAGE = 100
+
+// Fetches every book on a shelf. The endpoint pages ({ books, total, limit, offset }),
+// so follow total until all rows are in.
+export async function fetchShelfBooks(shelfId, signal) {
+  const rows = []
+  let total = 0
+  do {
+    const page = await fetchJSON(
+      `/api/shelves/${shelfId}/books?limit=${SHELF_BOOKS_PAGE}&offset=${rows.length}`, signal)
+    const books = page.books ?? []
+    rows.push(...books)
+    total = page.total ?? 0
+    if (books.length === 0) break
+  } while (rows.length < total)
+  return rows
+}
 
 // Sets a book's reading progress. Send pages_read for a book with a page count,
 // progress_percent for one without. Failures carry the API's message (the

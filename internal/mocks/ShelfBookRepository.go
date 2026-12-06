@@ -342,31 +342,37 @@ func (_c *MockShelfBookRepository_GetUserReadingStats_Call) RunAndReturn(run fun
 }
 
 // ListBooksOnShelf provides a mock function for the type MockShelfBookRepository
-func (_mock *MockShelfBookRepository) ListBooksOnShelf(ctx context.Context, shelfID int64) ([]db.ListBooksOnShelfRow, error) {
-	ret := _mock.Called(ctx, shelfID)
+func (_mock *MockShelfBookRepository) ListBooksOnShelf(ctx context.Context, shelfID int64, limit int64, offset int64) ([]db.ListBooksOnShelfRow, int64, error) {
+	ret := _mock.Called(ctx, shelfID, limit, offset)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListBooksOnShelf")
 	}
 
 	var r0 []db.ListBooksOnShelfRow
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) ([]db.ListBooksOnShelfRow, error)); ok {
-		return returnFunc(ctx, shelfID)
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, int64, int64) ([]db.ListBooksOnShelfRow, int64, error)); ok {
+		return returnFunc(ctx, shelfID, limit, offset)
 	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, int64) []db.ListBooksOnShelfRow); ok {
-		r0 = returnFunc(ctx, shelfID)
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int64, int64, int64) []db.ListBooksOnShelfRow); ok {
+		r0 = returnFunc(ctx, shelfID, limit, offset)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).([]db.ListBooksOnShelfRow)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, int64) error); ok {
-		r1 = returnFunc(ctx, shelfID)
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int64, int64, int64) int64); ok {
+		r1 = returnFunc(ctx, shelfID, limit, offset)
 	} else {
-		r1 = ret.Error(1)
+		r1 = ret.Get(1).(int64)
 	}
-	return r0, r1
+	if returnFunc, ok := ret.Get(2).(func(context.Context, int64, int64, int64) error); ok {
+		r2 = returnFunc(ctx, shelfID, limit, offset)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
 }
 
 // MockShelfBookRepository_ListBooksOnShelf_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListBooksOnShelf'
@@ -377,11 +383,13 @@ type MockShelfBookRepository_ListBooksOnShelf_Call struct {
 // ListBooksOnShelf is a helper method to define mock.On call
 //   - ctx context.Context
 //   - shelfID int64
-func (_e *MockShelfBookRepository_Expecter) ListBooksOnShelf(ctx interface{}, shelfID interface{}) *MockShelfBookRepository_ListBooksOnShelf_Call {
-	return &MockShelfBookRepository_ListBooksOnShelf_Call{Call: _e.mock.On("ListBooksOnShelf", ctx, shelfID)}
+//   - limit int64
+//   - offset int64
+func (_e *MockShelfBookRepository_Expecter) ListBooksOnShelf(ctx interface{}, shelfID interface{}, limit interface{}, offset interface{}) *MockShelfBookRepository_ListBooksOnShelf_Call {
+	return &MockShelfBookRepository_ListBooksOnShelf_Call{Call: _e.mock.On("ListBooksOnShelf", ctx, shelfID, limit, offset)}
 }
 
-func (_c *MockShelfBookRepository_ListBooksOnShelf_Call) Run(run func(ctx context.Context, shelfID int64)) *MockShelfBookRepository_ListBooksOnShelf_Call {
+func (_c *MockShelfBookRepository_ListBooksOnShelf_Call) Run(run func(ctx context.Context, shelfID int64, limit int64, offset int64)) *MockShelfBookRepository_ListBooksOnShelf_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 context.Context
 		if args[0] != nil {
@@ -391,20 +399,30 @@ func (_c *MockShelfBookRepository_ListBooksOnShelf_Call) Run(run func(ctx contex
 		if args[1] != nil {
 			arg1 = args[1].(int64)
 		}
+		var arg2 int64
+		if args[2] != nil {
+			arg2 = args[2].(int64)
+		}
+		var arg3 int64
+		if args[3] != nil {
+			arg3 = args[3].(int64)
+		}
 		run(
 			arg0,
 			arg1,
+			arg2,
+			arg3,
 		)
 	})
 	return _c
 }
 
-func (_c *MockShelfBookRepository_ListBooksOnShelf_Call) Return(listBooksOnShelfRows []db.ListBooksOnShelfRow, err error) *MockShelfBookRepository_ListBooksOnShelf_Call {
-	_c.Call.Return(listBooksOnShelfRows, err)
+func (_c *MockShelfBookRepository_ListBooksOnShelf_Call) Return(listBooksOnShelfRows []db.ListBooksOnShelfRow, n int64, err error) *MockShelfBookRepository_ListBooksOnShelf_Call {
+	_c.Call.Return(listBooksOnShelfRows, n, err)
 	return _c
 }
 
-func (_c *MockShelfBookRepository_ListBooksOnShelf_Call) RunAndReturn(run func(ctx context.Context, shelfID int64) ([]db.ListBooksOnShelfRow, error)) *MockShelfBookRepository_ListBooksOnShelf_Call {
+func (_c *MockShelfBookRepository_ListBooksOnShelf_Call) RunAndReturn(run func(ctx context.Context, shelfID int64, limit int64, offset int64) ([]db.ListBooksOnShelfRow, int64, error)) *MockShelfBookRepository_ListBooksOnShelf_Call {
 	_c.Call.Return(run)
 	return _c
 }

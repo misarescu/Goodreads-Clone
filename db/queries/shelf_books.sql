@@ -26,7 +26,11 @@ SELECT sb.*, b.title, b.author, b.page_count
 FROM shelf_books sb
 JOIN books b ON sb.book_id = b.id
 WHERE sb.shelf_id = ?
-ORDER BY sb.added_at DESC;
+ORDER BY sb.added_at DESC, sb.id DESC
+LIMIT ? OFFSET ?;
+
+-- name: CountBooksOnShelf :one
+SELECT COUNT(*) FROM shelf_books WHERE shelf_id = ?;
 
 -- name: GetUserBookShelves :many
 SELECT s.* FROM shelves s
