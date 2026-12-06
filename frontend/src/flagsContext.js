@@ -1,10 +1,15 @@
 import { createContext, useContext } from 'react'
 
-export const FlagsContext = createContext({ flags: {}, reload: () => {} })
+export const FlagsContext = createContext({ flags: {}, loaded: true, reload: () => {} })
 
 // Whether a feature flag is on. False while the flags load or when they failed to.
 export function useFlag(key) {
   return useContext(FlagsContext).flags[key] === true
+}
+
+// Whether the first flags load has finished (true without a provider).
+export function useFlagsLoaded() {
+  return useContext(FlagsContext).loaded
 }
 
 // Reloads the flags, e.g. after the user (the evaluation context) changed.
