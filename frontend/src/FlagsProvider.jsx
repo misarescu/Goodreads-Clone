@@ -5,6 +5,7 @@ import { FlagsContext } from './flagsContext.js'
 // Loads /api/flags once, and again when reload() is called.
 export function FlagsProvider({ children }) {
   const [flags, setFlags] = useState({})
+  const [loaded, setLoaded] = useState(false)
   const [version, setVersion] = useState(0)
   const reload = useCallback(() => setVersion((v) => v + 1), [])
 
@@ -15,9 +16,12 @@ export function FlagsProvider({ children }) {
       .catch((err) => {
         if (err.name !== 'AbortError') setFlags({})
       })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoaded(true)
+      })
     return () => controller.abort()
   }, [version])
 
-  const value = useMemo(() => ({ flags, reload }), [flags, reload])
+  const value = useMemo(() => ({ flags, loaded, reload }), [flags, loaded, reload])
   return <FlagsContext.Provider value={value}>{children}</FlagsContext.Provider>
 }
