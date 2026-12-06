@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -141,4 +142,39 @@ func TestRegisterAgainstDatabase(t *testing.T) {
 	require.NoError(t, b.Logout(ctx, login.Token))
 	_, err = b.UserForToken(ctx, login.Token)
 	assert.ErrorIs(t, err, ErrUnauthenticated)
+}
+
+func TestChangePassword(t *testing.T) {
+	ctx := context.Background()
+	hash, err := bcrypt.GenerateFromPassword([]byte("oldpassword"), bcrypt.MinCost)
+	require.NoError(t, err)
+	user := &db.User{ID: 6, PasswordHash: string(hash)}
+
+	t.Run("success", func(t *testing.T) {
+		b, users, sessions := newAuthBusiness(t)
+		var gotHash string
+		users.EXPECT().UpdatePassword(ctx, int64(6), mock.Anything).
+			Run(func(_ context.Context, _ int64, h string) { gotHash = h }).Return(nil)
+		sessions.EXPECT().DeleteUserExcept(ctx, int64(6), HashToken("tok")).Return(int64(1), nil)
+		require.NoError(t, b.ChangePassword(ctx, user, "tok", "oldpassword", "newpassword"))
+		assert.NoError(t, bcrypt.CompareHashAndPassword([]byte(gotHash), []byte("newpassword")))
+	})
+	t.Run("wrong current password", func(t *testing.T) {
+		b, _, _ := newAuthBusiness(t)
+		require.ErrorIs(t, b.ChangePassword(ctx, user, "tok", "bad", "newpassword"), ErrWrongPassword)
+	})
+	t.Run("new password rules", func(t *testing.T) {
+		b, _, _ := newAuthBusiness(t)
+		require.ErrorIs(t, b.ChangePassword(ctx, user, "tok", "oldpassword", "short"), ErrInvalidInput)
+		long := strings.Repeat("a", 73)
+		require.ErrorIs(t, b.ChangePassword(ctx, user, "tok", "oldpassword", long), ErrInvalidInput)
+	})
+	t.Run("storage errors", func(t *testing.T) {
+		b, users, sessions := newAuthBusiness(t)
+		users.EXPECT().UpdatePassword(ctx, int64(6), mock.Anything).Return(errors.New("boom")).Once()
+		require.Error(t, b.ChangePassword(ctx, user, "tok", "oldpassword", "newpassword"))
+		users.EXPECT().UpdatePassword(ctx, int64(6), mock.Anything).Return(nil).Once()
+		sessions.EXPECT().DeleteUserExcept(ctx, int64(6), mock.Anything).Return(int64(0), errors.New("boom"))
+		require.Error(t, b.ChangePassword(ctx, user, "tok", "oldpassword", "newpassword"))
+	})
 }
