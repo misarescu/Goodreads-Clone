@@ -25,6 +25,14 @@ script:pre-request {
       // 404 while the login flag is off: run without a token.
     }
   }
+  // POST /api/users takes `password` while the flag is on (the server hashes it)
+  // and `password_hash` while it is off, and rejects the other one. A token means
+  // the flag is on, so the user setup requests send {{passwordField}}: {{passwordValue}}.
+  if (bru.getVar("passwordField") === undefined) {
+    const flagOn = !!bru.getVar("authToken");
+    bru.setVar("passwordField", flagOn ? "password" : "password_hash");
+    bru.setVar("passwordValue", flagOn ? "e2e-password-1" : "hashed_password_here");
+  }
   if (bru.getVar("authToken")) {
     req.setHeader("Authorization", "Bearer " + bru.getVar("authToken"));
   }

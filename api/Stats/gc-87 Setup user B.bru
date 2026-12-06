@@ -11,7 +11,7 @@ post {
 }
 
 body:json {
-  {"email":"gc87-b-{{runId}}@example.com","username":"gc87-b-{{runId}}","password_hash":"hashed_password_here"}
+  {"email":"gc87-b-{{runId}}@example.com","username":"gc87-b-{{runId}}","{{passwordField}}": "{{passwordValue}}"}
 }
 script:post-response {
   bru.setVar("gc87UserB", res.body.id);
