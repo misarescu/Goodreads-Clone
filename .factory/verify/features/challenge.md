@@ -4,7 +4,7 @@ Why it matters: lets a user set a yearly reading goal and see progress against i
 
 ## Journey 1: view the challenge [read-only]
 
-1. Click **Challenge** with the verify user selected.
+1. Click **Challenge** as the verify user (see README).
 2. Expect heading **<current year> reading challenge**. Either "You have not set a goal for <year> yet." with a "Books to read in <year>" field and "Set goal" button; or a ring "finished/goal", "X of Y books", a schedule line ("N books ahead of schedule", "N books behind schedule" or "On schedule"), and **Finished this year** listing "<title> by <author> <date>" or "No books finished yet this year."
 
 ## Journey 2: set a goal [writes]
