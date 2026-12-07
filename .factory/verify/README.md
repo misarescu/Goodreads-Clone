@@ -16,10 +16,10 @@ When the `login` feature flag is off there is **no sign-in**; when it is on, see
 
 Credential (target `staging`): `$GOODREADS_USER` and `$GOODREADS_PASSWORD` are the verify credentials of the project's settings; together they are **the verify user**. Every journey that says "as the verify user" uses this account.
 
-- With the `login` flag **on** (staging runs with it on): sign in on the **Sign in** page with `$GOODREADS_USER` as "Username" and `$GOODREADS_PASSWORD` as "Password". Do not register a new user for ordinary journeys; only `features/login.md` journey 1 registers a throwaway user (`verify-<date>-<random>`, at most one per run, never on production).
+- With the `login` flag **on** (staging runs with it on): sign in on the **Sign in** page with `$GOODREADS_USER` as "Username" and `$GOODREADS_PASSWORD` as "Password". Do not register a new user for ordinary journeys; only `features/login.md` journey 2 registers a throwaway user (`verify-<date>-<random>`, at most one per run, never on production).
 - With the flag **off**: there is no password; select the option equal to `$GOODREADS_USER` in the **User** drop-down. If the variable is unset or no such option exists, use the first user and say so in your report.
 
-Do not guess other variables. With the flag on, every `/api/` call needs the bearer token the app gets at sign-in (a request without a valid token is answered 401, which sends you back to **Sign in**). A target's mode shows on its first page: the **Sign in** heading (flag on) or the top bar with the **User** drop-down (flag off).
+If your browser tool cannot read these variables, never paste the values into tool calls or reports: skip the journeys that need them and say so. `features/login.md` journey 1 needs no credential. Do not guess other variables. With the flag on, every `/api/` call needs the bearer token the app gets at sign-in (a request without a valid token is answered 401, which sends you back to **Sign in**). A target's mode shows on its first page: the **Sign in** heading (flag on) or the top bar with the **User** drop-down (flag off).
 
 If the page shows "No users yet." the target has no users and user-specific journeys cannot run (users cannot be created from the UI).
 
