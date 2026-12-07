@@ -1,10 +1,22 @@
+import { useState } from 'react'
+import { fetchJSON } from '../api.js'
 import { BookCard, Chip, CoverImage, ErrorNote, Loading, Stars } from './parts.jsx'
 import { ReviewsSection } from './Reviews.jsx'
 import { useFetch } from './useFetch.js'
 
-function RatingSpread({ bookId }) {
-  const { status, data } = useFetch(`/api/books/${bookId}/ratings`)
-  if (status !== 'ok') return null
+// Returns the latest loaded data for a book, keeping it while a refresh is in flight.
+function useLastOk(bookId, res) {
+  const [last, setLast] = useState({ bookId, data: undefined })
+  if (res.status === 'ok' && (last.bookId !== bookId || last.data !== res.data)) {
+    setLast({ bookId, data: res.data })
+    return res.data
+  }
+  return last.bookId === bookId ? last.data : undefined
+}
+
+function RatingSpread({ bookId, version }) {
+  const data = useLastOk(bookId, useFetch(`/api/books/${bookId}/ratings`, fetchJSON, version))
+  if (!data) return null
   const counts = [5, 4, 3, 2, 1].map((n) => [n, data.stars?.[String(n)] ?? 0])
   const max = Math.max(1, ...counts.map(([, c]) => c))
   return (
@@ -38,9 +50,13 @@ function Similar({ bookId, onOpen }) {
 }
 
 export function BookDetail({ bookId, userId, onBack, onOpen, onTag }) {
-  const { status, data: book, error } = useFetch(`/api/books/${bookId}`)
-  if (status !== 'ok' && status !== 'error') return <Loading what="book" />
-  if (status === 'error') return <ErrorNote>Could not load book: {error.message}</ErrorNote>
+  // Bumped when a review is saved or deleted so the summary and spread reload.
+  const [version, setVersion] = useState(0)
+  const res = useFetch(`/api/books/${bookId}`, fetchJSON, version)
+  const { status, error } = res
+  const book = useLastOk(bookId, res)
+  if (!book && status !== 'error') return <Loading what="book" />
+  if (!book) return <ErrorNote>Could not load book: {error.message}</ErrorNote>
   const meta = [
     book.page_count?.Valid && `${book.page_count.Int64} pages`,
     book.language?.Valid && book.language.String,
@@ -65,10 +81,10 @@ export function BookDetail({ bookId, userId, onBack, onOpen, onTag }) {
           )}
         </div>
       </div>
-      <RatingSpread bookId={bookId} />
+      <RatingSpread bookId={bookId} version={version} />
       <section aria-labelledby="reviews-h" className="stack">
         <h2 id="reviews-h">Reviews</h2>
-        <ReviewsSection bookId={bookId} userId={userId} />
+        <ReviewsSection bookId={bookId} userId={userId} onChanged={() => setVersion((v) => v + 1)} />
       </section>
       <Similar bookId={bookId} onOpen={onOpen} />
     </article>
