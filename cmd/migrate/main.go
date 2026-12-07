@@ -27,7 +27,7 @@ func run(dbPath string) error {
 	if dbPath == "" {
 		dbPath = "goodreads.db"
 	}
-	db, err := sql.Open("sqlite", dbPath+"?_pragma=foreign_keys(1)")
+	db, err := sql.Open("sqlite", dbPath+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)")
 	if err != nil {
 		return fmt.Errorf("opening database: %w", err)
 	}

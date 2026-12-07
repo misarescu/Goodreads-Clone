@@ -42,14 +42,15 @@ func New(cfg Config) (*Business, error) {
 	}, nil
 }
 
-// withForeignKeys adds a DSN pragma so every pooled connection enforces foreign keys
+// withForeignKeys adds DSN pragmas so every pooled connection enforces foreign keys, waits up to 5s
+// on a locked database instead of failing with SQLITE_BUSY, and uses WAL so readers do not block writers
 // (SQLite settings are per connection, so a one-off PRAGMA only reaches one of them).
 func withForeignKeys(path string) string {
 	sep := "?"
 	if strings.Contains(path, "?") {
 		sep = "&"
 	}
-	return path + sep + "_pragma=foreign_keys(1)"
+	return path + sep + "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
 }
 
 // Close releases all resources held by the Business instance.
