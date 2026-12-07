@@ -16,6 +16,8 @@ When the `login` feature flag is off there is **no sign-in**; when it is on, see
 
 Credential: `$GOODREADS_USER` (the verify credential of the project's settings) is the username of the verification user. Where a journey says "select the verify user", choose the option in the **User** drop-down whose text equals `$GOODREADS_USER`. If the variable is unset or no such option exists, use the first user and say so in your report. No password exists or is needed. Do not guess other variables.
 
+With the `login` flag on there is no **User** drop-down and no `$GOODREADS_USER` to select: the app shows the **Sign in** page first and every `/api/` call needs the bearer token the app gets at sign-in (a request without a valid token is answered 401, which sends you back to **Sign in**). No sign-in credential variable is documented for that mode, so register a throwaway user named `verify-<date>-<random>` (see `features/login.md`, journey 1) and sign in with it. Registered users cannot be deleted from the UI; register at most one per run, and not on production. A target's mode shows on its first page: the **Sign in** heading (flag on) or the top bar with the **User** drop-down (flag off).
+
 If the page shows "No users yet." the target has no users and user-specific journeys cannot run (users cannot be created from the UI).
 
 ## Data you may create and change
