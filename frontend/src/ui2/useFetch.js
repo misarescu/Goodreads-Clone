@@ -27,8 +27,9 @@ function useLoader(key, load) {
 
 // Loads a JSON url (skipped when url is falsy). Data from an earlier url or
 // reload counts as loading. reload() fetches again.
-export function useFetch(url, fetcher = fetchJSON) {
-  return useLoader(url, (signal) => fetcher(url, signal))
+// refreshKey (optional) loads again whenever it changes.
+export function useFetch(url, fetcher = fetchJSON, refreshKey = 0) {
+  return useLoader(url ? `${url}#${refreshKey}` : url, (signal) => fetcher(url, signal))
 }
 
 // Loads every shelf of a user (all pages); data is the array of shelves.

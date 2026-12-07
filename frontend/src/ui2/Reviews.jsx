@@ -61,7 +61,7 @@ function ReviewForm({ bookId, userId, existing, onChanged }) {
 }
 
 // A book's reviews (newest first) and the selected user's review form.
-export function ReviewsSection({ bookId, userId }) {
+export function ReviewsSection({ bookId, userId, onChanged }) {
   const { status, data, error, reload } = useFetch(`/api/books/${bookId}/reviews?limit=50&offset=0&sort=recent`)
   if (status !== 'ok' && status !== 'error') return <Loading what="reviews" />
   if (status === 'error') return <ErrorNote>Could not load reviews: {error.message}</ErrorNote>
@@ -82,7 +82,8 @@ export function ReviewsSection({ bookId, userId }) {
         </ul>
       )}
       <ReviewForm key={`${bookId}:${userId}:${mine ? mine.id : ''}`}
-        bookId={bookId} userId={userId} existing={mine} onChanged={reload} />
+        bookId={bookId} userId={userId} existing={mine}
+        onChanged={() => { reload(); onChanged?.() }} />
     </div>
   )
 }
