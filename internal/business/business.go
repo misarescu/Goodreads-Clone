@@ -44,7 +44,7 @@ func New(cfg Config) (*Business, error) {
 
 // withPragmas adds DSN pragmas so every pooled connection enforces foreign keys, waits up to 5s
 // on a locked database instead of failing with SQLITE_BUSY, and uses WAL so readers do not block
-// writers. Transactions begin with BEGIN IMMEDIATE so a read-then-write transaction cannot hit an
+// writers. Every BeginTx in this codebase writes, so transactions begin with BEGIN IMMEDIATE so a read-then-write transaction cannot hit an
 // immediate SQLITE_BUSY on lock upgrade. SQLite settings are per connection, so a one-off PRAGMA
 // only reaches one of them.
 func withPragmas(path string) string {
