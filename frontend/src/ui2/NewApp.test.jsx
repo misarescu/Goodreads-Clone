@@ -155,6 +155,49 @@ describe('new UI pages', () => {
       expect(fetch.mock.calls.some((c) => c[1]?.method === 'POST' && c[0] === '/api/books/7/reviews')).toBe(true))
   })
 
+  describe('Book detail after a review changes', () => {
+    const mine = { id: 5, user_id: 1, username: 'alice', rating: 5, body: 'Loved it' }
+    const stateful = (hasReview) => {
+      const state = { reviewed: hasReview }
+      route({
+        'GET /api/books/7/reviews?': () => json(state.reviewed ? [mine] : []),
+        'GET /api/books/7/ratings': () => json({ stars: { 1: 0, 2: 0, 3: 0, 4: 0, 5: state.reviewed ? 1 : 0 } }),
+        'POST /api/books/7/reviews': () => { state.reviewed = true; return json({}, 201) },
+        'DELETE /api/books/7/reviews/1': () => { state.reviewed = false; return json({}, 200) },
+        'GET /api/books/7': () => json({
+          ...book, review_count: state.reviewed ? 1 : 0, average_rating: state.reviewed ? 5 : null,
+        }),
+      })
+    }
+    const openBook = async () => {
+      renderNew()
+      await goTo('My shelves')
+      fireEvent.click(await screen.findByRole('button', { name: 'Dune' }))
+      await screen.findByRole('heading', { name: 'Dune' })
+    }
+
+    it('updates the count and rating spread after saving a review', async () => {
+      stateful(false)
+      await openBook()
+      expect(await screen.findByText('0 reviews')).toBeTruthy()
+      fireEvent.change(await screen.findByLabelText('Review'), { target: { value: 'Loved it' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save review' }))
+      expect(await screen.findByText('Your review')).toBeTruthy()
+      expect(await screen.findByText('1 review')).toBeTruthy()
+      expect(await screen.findByRole('img', { name: '1 review with 5 stars' })).toBeTruthy()
+    })
+
+    it('updates the count and rating spread after deleting a review', async () => {
+      stateful(true)
+      await openBook()
+      expect(await screen.findByText('1 review')).toBeTruthy()
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete my review' }))
+      expect(await screen.findByText('Write a review')).toBeTruthy()
+      expect(await screen.findByText('0 reviews')).toBeTruthy()
+      expect(await screen.findByRole('img', { name: '0 reviews with 5 stars' })).toBeTruthy()
+    })
+  })
+
   it('Challenge shows the ring and the goal form when unset', async () => {
     renderNew()
     await goTo('Challenge')
