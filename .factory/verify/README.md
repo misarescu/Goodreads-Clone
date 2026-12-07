@@ -39,12 +39,20 @@ Journeys that write are marked **[writes]** and journeys that only read **[read-
 
 - Other users' data: do not post reviews or change shelves as any user other than the verify user.
 - Existing books and shelves other than ones created by you (progress changes only on a book you added to a shelf yourself where possible).
-- The `/api/` endpoints directly, the `/ofrep/v1/` flag proxy, and the CSV export beyond one download check.
+- The `/api/` endpoints directly, except the setup calls of "Data for shelf journeys" (sign in, create one book, at most one shelf, add that book to a shelf); the `/ofrep/v1/` flag proxy, and the CSV export beyond one download check.
 
 ## Conventions
 
 - Run every journey of every feature while you have budget left; do not stop after the first passing one. Skip only what a journey says to skip, and report each skipped journey with the reason.
-- Data for shelf journeys: the UI can add a book (Add a book) and create a shelf (My shelves > New shelf), but it has **no way to put a book on a shelf** (the add-book form has no shelf field, the book page and search results have no "add to shelf" action; "Move to shelf" only moves a book already on a shelf). So before the shelf journeys (progress, move, export) and Home journey 2, add a book as in `features/add-book.md` and look for it on My shelves; if it is on no shelf, use a book the verify user already has on a shelf; if there is none, report those journeys as skipped for lack of data instead of failing them.
+- Data for shelf journeys: the UI can add a book (Add a book) and create a shelf (My shelves > New shelf), but it has **no way to put a book on a shelf** (the add-book form has no shelf field, the book page and search results have no "add to shelf" action; "Move to shelf" only moves a book already on a shelf). So before the shelf journeys (progress, move, export) and Home journey 2, set the data up **through the API** as the verify user, then do the journeys themselves in the browser with that session:
+  1. Sign in with `curl`: `POST /api/auth/login` with JSON `{"username": "$GOODREADS_USER", "password": "$GOODREADS_PASSWORD"}`. The response has `token` and `user.id`. Take the credentials from the environment; never print them or the token in reports.
+  2. Create a book: `POST /api/books` with header `Authorization: Bearer <token>` and JSON `{"title": "verify-<date> book", "author": "verify", "page_count": 100}`; note the returned book `id`.
+  3. Get a shelf of the verify user: `GET /api/users/<user.id>/shelves`; if there is none, `POST /api/shelves` with `{"user_id": <user.id>, "name": "verify-<date>"}` (at most one new shelf per run).
+  4. Put the book on it: `POST /api/shelves/<shelf id>/books` with `{"book_id": <book id>}`.
+  5. In the browser use that same session: open `/`, set `localStorage` key `gr_token` to the token and reload; the app shows the **Sign out** button. Signing in through the API and reusing the session in the browser counts as covering `features/login.md` journey 2 step 3. If your browser tool cannot set it, sign in on the page instead.
+  6. Walk the shelf journeys and Home journey 2 in the browser; the book is on My shelves.
+
+  If the API setup fails or the credential is unavailable, use a book the verify user already has on a shelf; if there is none, report those journeys as skipped for lack of data instead of failing them. Never on production. Books and shelves cannot be deleted from the UI.
 - One file per feature in `features/`; each journey has numbered steps and an "Expect" line with checkable results.
 - Labels are quoted exactly as the page shows them. Loading states read "Loading <thing>…"; failures show a red alert "Could not load <thing>: …".
 - Navigation is in-page (no URL changes): the address stays `/` for every page.

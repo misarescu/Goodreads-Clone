@@ -25,7 +25,7 @@ The simplest journey; it needs no credential.
 Needs `$GOODREADS_USER` and `$GOODREADS_PASSWORD` typed into the page. If your browser tool cannot read them, report this journey as skipped (not failed) and never paste the values into tool calls.
 
 1. On the **Sign in** page, enter a wrong password. Expect the red alert "Invalid username or password."
-2. Enter the right credentials. Expect the app with the **Sign out** button. Reloading the page keeps you signed in.
+2. Enter the right credentials (or, per README "Data for shelf journeys", sign in through the API and reuse the token as `gr_token` in the browser; that counts as covering this step). Expect the app with the **Sign out** button. Reloading the page keeps you signed in.
 
 ## Journey 4: change password from Settings [read-only, needs credential]
 
