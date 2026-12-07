@@ -6,38 +6,55 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	_ "modernc.org/sqlite"
 
 	"goodreads-clone.com/internal/business"
 )
 
-// A read or write that overlaps another connection's write lock must wait instead of failing
-// at once with SQLITE_BUSY (which the server turns into a 500).
-func TestBusinessNew_ConcurrentWriterDoesNotMakeOtherConnectionsFailWithBusy(t *testing.T) {
+func TestBusinessNew_UsesWALAndBusyTimeoutOnEveryConnection(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	b, err := business.New(business.Config{DatabasePath: filepath.Join(t.TempDir(), "busy.db")})
+	b, err := business.New(business.Config{DatabasePath: filepath.Join(t.TempDir(), "wal.db")})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = b.Close() })
 
-	sqlDB := b.Storage.DB()
-	writer, err := sqlDB.Conn(ctx)
+	for i := 0; i < 3; i++ {
+		conn, err := b.Storage.DB().Conn(ctx)
+		require.NoError(t, err)
+		defer func() { _ = conn.Close() }()
+		var mode string
+		require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA journal_mode").Scan(&mode))
+		assert.Equal(t, "wal", mode, "connection %d", i)
+		var timeout int
+		require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA busy_timeout").Scan(&timeout))
+		assert.Equal(t, 5000, timeout, "connection %d", i)
+	}
+}
+
+// In WAL mode a reader is not blocked by an open write transaction (it fails or waits in rollback mode).
+func TestBusinessNew_ReadSucceedsImmediatelyDuringOpenWrite(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	b, err := business.New(business.Config{DatabasePath: filepath.Join(t.TempDir(), "rw.db")})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = b.Close() })
+
+	writer, err := b.Storage.DB().Conn(ctx)
 	require.NoError(t, err)
 	defer func() { _ = writer.Close() }()
 	_, err = writer.ExecContext(ctx, "BEGIN IMMEDIATE")
 	require.NoError(t, err)
-
-	go func() {
-		time.Sleep(300 * time.Millisecond)
-		_, _ = writer.ExecContext(context.Background(), "COMMIT")
-	}()
-
-	other, err := sqlDB.Conn(ctx)
+	_, err = writer.ExecContext(ctx, "INSERT INTO users (email, username, password_hash) VALUES ('w@x.com', 'w', 'h')")
 	require.NoError(t, err)
-	defer func() { _ = other.Close() }()
-	// A second writer must wait for the lock rather than fail immediately.
-	_, err = other.ExecContext(ctx, "BEGIN IMMEDIATE")
-	require.NoError(t, err, "second writer failed instead of waiting on the lock")
-	_, _ = other.ExecContext(ctx, "COMMIT")
+	defer func() { _, _ = writer.ExecContext(ctx, "ROLLBACK") }()
+
+	reader, err := b.Storage.DB().Conn(ctx)
+	require.NoError(t, err)
+	defer func() { _ = reader.Close() }()
+	start := time.Now()
+	var n int
+	require.NoError(t, reader.QueryRowContext(ctx, "SELECT count(*) FROM users").Scan(&n))
+	assert.Less(t, time.Since(start), time.Second)
 }
