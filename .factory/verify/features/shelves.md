@@ -18,7 +18,7 @@ Undo: no UI delete; create at most one per run.
 
 ## Journey 3: update progress [writes]
 
-Needs a book on a shelf. The UI cannot put a book on a shelf (see README, "Data for shelf journeys"): first add a book (add-book.md) and check whether it appears on a shelf; otherwise use a book the verify user already has on a shelf (note its progress first); if none exists, skip and report.
+Needs a book on a shelf. The UI cannot put a book on a shelf: first do the API data setup from README "Data for shelf journeys" (create a book and add it with `POST /api/shelves/{id}/books`), then work in the browser with that session; otherwise use a book the verify user already has on a shelf (note its progress first); if none exists, skip and report.
 1. On a book card enter a number in "Pages read" (or "Percent read") and click "Save progress".
 2. Expect "N% read" and the progress bar to update, and the field to clear.
 3. Enter a value above the maximum or text; expect "Pages read must be a whole number from 0 to <pages>." (or "Percent read …0 to 100.").
@@ -27,7 +27,7 @@ Undo: save the original value (note it first).
 
 ## Journey 4: move a book to another shelf [writes]
 
-Needs a book on a shelf and a second shelf (create one with journey 2); same data rule as journey 3.
+Needs a book on a shelf and a second shelf (create one with journey 2); same API data setup as journey 3.
 
 1. On a card choose another shelf in "Move to shelf".
 2. Expect the card disappears from this shelf and appears under the other tab. If it is already there: "That book is already on this shelf."

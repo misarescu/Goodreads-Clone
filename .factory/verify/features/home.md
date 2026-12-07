@@ -14,7 +14,7 @@ Why it matters: the landing page; it proves the app, API and user list work, and
 
 ## Journey 2: open a book from Home [read-only]
 
-Needs a book card on Home. The UI cannot put a book on a shelf (see README, "Data for shelf journeys"): add a book first and check Home; if no card exists, skip and report.
+Needs a book card on Home. The UI cannot put a book on a shelf: first do the API data setup from README "Data for shelf journeys" (create a book, add it to a shelf via `POST /api/shelves/{id}/books`), then check Home. If no book card exists, skip and report.
 
 1. On Home click a book title in a card.
 2. Expect the Book detail page (see book-detail.md) with a "← Back" button.
