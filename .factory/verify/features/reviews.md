@@ -11,7 +11,7 @@ Why it matters: users rate and review books; ratings feed book averages and reco
 ## Journey 2: write, edit and delete my review [writes]
 
 Use a book you added (see add-book.md) or one the verify user has not reviewed.
-1. With the verify user selected, leave **Review** empty and click "Save review"; expect "Write a few words about the book."
+1. As the verify user (see README), leave **Review** empty and click "Save review"; expect "Write a few words about the book."
 2. Choose **Rating** (1 star … 5 stars), type `verify-<date> review` in **Review**, click "Save review".
 3. Expect the review in the list under the verify user's username with the chosen stars, and the form now titled "Your review" with a "Delete my review" button.
 4. Change text, save; expect the list shows the new text (one review per user, not two).
