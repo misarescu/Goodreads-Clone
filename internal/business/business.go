@@ -27,7 +27,7 @@ type Config struct {
 // New creates a new Business instance with the given configuration.
 // It opens the database connection and initializes the storage layer.
 func New(cfg Config) (*Business, error) {
-	db, err := sql.Open("sqlite", withForeignKeys(cfg.DatabasePath))
+	db, err := sql.Open("sqlite", withPragmas(cfg.DatabasePath))
 	if err != nil {
 		return nil, fmt.Errorf("opening database: %w", err)
 	}
@@ -42,15 +42,24 @@ func New(cfg Config) (*Business, error) {
 	}, nil
 }
 
+<<<<<<< HEAD
 // withForeignKeys adds DSN pragmas so every pooled connection enforces foreign keys, waits up to 5s
 // on a locked database instead of failing with SQLITE_BUSY, and uses WAL so readers do not block writers
+=======
+// withPragmas adds DSN pragmas so every pooled connection enforces foreign keys and
+// waits up to 5s for locks instead of failing with SQLITE_BUSY (a 500 under concurrent requests)
+>>>>>>> origin/main
 // (SQLite settings are per connection, so a one-off PRAGMA only reaches one of them).
-func withForeignKeys(path string) string {
+func withPragmas(path string) string {
 	sep := "?"
 	if strings.Contains(path, "?") {
 		sep = "&"
 	}
+<<<<<<< HEAD
 	return path + sep + "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)"
+=======
+	return path + sep + "_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
+>>>>>>> origin/main
 }
 
 // Close releases all resources held by the Business instance.

@@ -137,6 +137,25 @@ describe('register page', () => {
     expect(await screen.findByRole('button', { name: 'Sign out' })).toBeTruthy()
     expect(localStorage.getItem('gr_token')).toBe('reg')
   })
+
+  it('shows the Sign in page after registering and then signing out', async () => {
+    setup({
+      extra: {
+        'POST /api/auth/register': () => json({ token: 'reg', user: alice }, 201),
+        'POST /api/auth/logout': () => json(null, 204),
+        'GET /api/users/5/shelves': () => json({ shelves: [], total: 0 }),
+      },
+    })
+    fireEvent.click(await screen.findByRole('link', { name: 'Register' }))
+    type('Username', 'alice')
+    type('Password', 'pw123456')
+    type('Confirm password', 'pw123456')
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Register' })).toBeTruthy()
+    expect(screen.queryByText('Create an account')).toBeNull()
+  })
 })
 
 describe('settings tab', () => {

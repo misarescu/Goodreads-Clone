@@ -133,8 +133,8 @@ function AuthedApp() {
     return (
       <div data-ui="v2" className="shell">
         {authPage === 'register'
-          ? <RegisterPage onSignedIn={signedInAs} onShowLogin={() => setAuthPage('login')} />
-          : <LoginPage onSignedIn={signedInAs} onShowRegister={() => setAuthPage('register')} />}
+          ? <RegisterPage onSignedIn={(u) => { setAuthPage('login'); signedInAs(u) }} onShowLogin={() => setAuthPage('login')} />
+          : <LoginPage onSignedIn={(u) => { setAuthPage('login'); signedInAs(u) }} onShowRegister={() => setAuthPage('register')} />}
       </div>
     )
   }
