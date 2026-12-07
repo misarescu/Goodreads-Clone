@@ -63,3 +63,25 @@ func TestBusinessDeleteBook_RemovesTagsWhileOtherConnectionsAreOpen(t *testing.T
 	assert.Empty(t, tags)
 	assert.Zero(t, total)
 }
+
+// Without a busy timeout, concurrent requests fail at once with SQLITE_BUSY (a 500).
+func TestBusinessNew_SetsBusyTimeoutOnEveryPooledConnection(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	b, err := business.New(business.Config{DatabasePath: filepath.Join(t.TempDir(), "busy.db")})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = b.Close() })
+
+	var conns []*sql.Conn
+	for i := 0; i < 4; i++ {
+		conn, err := b.Storage.DB().Conn(ctx)
+		require.NoError(t, err)
+		conns = append(conns, conn)
+		var ms int
+		require.NoError(t, conn.QueryRowContext(ctx, "PRAGMA busy_timeout").Scan(&ms))
+		assert.Equal(t, 5000, ms, "connection %d has no busy timeout", i)
+	}
+	for _, c := range conns {
+		_ = c.Close()
+	}
+}
